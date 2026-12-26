@@ -59,6 +59,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
   min-height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:16px;
   padding:calc(env(safe-area-inset-top) + 16px) calc(env(safe-area-inset-right) + 20px) calc(env(safe-area-inset-bottom) + 20px) calc(env(safe-area-inset-left) + 20px);
 }
+.screen.fit{height:100%;gap:10px}
 .screen.enter{animation:enter .55s var(--spring) both}
 @keyframes enter{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
 .center{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px}
@@ -159,6 +160,24 @@ header h2{font-size:17px;font-weight:650;text-align:center;flex:1}
 .tools .iconbtn[aria-pressed="true"]{background:var(--glass-strong)}
 .outcome{display:flex;flex-direction:column;gap:10px}
 
+/* ---------- Tabellone ---------- */
+.mapwrap{border-radius:26px;padding:10px;overflow-y:auto;overscroll-behavior:contain;flex:1 1 0;min-height:220px}
+.sheet .mapwrap{flex:none;max-height:44dvh;margin-bottom:18px;box-shadow:none}
+.map{position:relative;width:100%}
+.map>svg{position:absolute;inset:0;width:100%;height:100%}
+.map polyline{fill:none;stroke:var(--line);stroke-width:2.5;stroke-dasharray:1 7;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.cell{position:absolute;width:16%;aspect-ratio:1;translate:-50% -50%;border-radius:32%;display:grid;place-items:center;background:var(--glass-strong);border:1px solid var(--line)}
+.cell svg.i{width:46%;height:46%;opacity:.9}
+.cell small{position:absolute;top:3px;left:6px;font-size:9px;font-weight:700;color:var(--muted)}
+.cell.all{background:rgba(255,160,60,.42);border-color:var(--amber)}
+.cell.end{background:var(--amber);color:#2b1400}
+.pawn{position:absolute;width:6.5%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.45);z-index:1;transition:left .2s var(--spring),top .2s var(--spring),scale .3s var(--pop)}
+.pawn.now{scale:1.35;z-index:2}
+.compact .pick{padding:10px 6px;gap:2px}
+.compact .pick b{font-size:24px}
+.boardturn{padding:12px 16px}
+.boardturn strong{font-size:21px}
+
 /* ---------- Classifica ---------- */
 .rank{display:flex;flex-direction:column;gap:16px}
 .rank .top{display:flex;justify-content:space-between;gap:10px;font-weight:650;margin-bottom:7px}
@@ -208,6 +227,10 @@ header h2{font-size:17px;font-weight:650;text-align:center;flex:1}
    ========================================================= */
 const T = {
   it:{
+    modeGame:"Modalità", points:"Punti", boardMode:"Tabellone", length:"Lunghezza percorso", short:"Corto", medium:"Medio", long:"Lungo",
+    square:"Casella", all:"Tutti", allHint:"Uno gioca e tutte le squadre possono indovinare.", startSquare:"Partenza: scegli la prova",
+    guessedBy:"Chi ha indovinato?", nobody:"Nessuno", board:"Tabellone",
+    howBoard:"Tabellone: la casella decide la prova, i punti scelti sono le caselle di avanzamento. Sulle caselle «Tutti» indovinano tutte le squadre e avanza chi ci riesce. Vince chi arriva per primo alla fine.",
     tagline:"Disegna. Spiega. Mima.", newGame:"Nuova partita", resume:"Continua partita", how:"Come si gioca",
     settings:"Impostazioni", info:"Info", teams:"Squadre", addTeam:"Aggiungi squadra", remove:"Rimuovi",
     teamName:"Nome squadra", team:"Squadra", goal:"Punteggio da raggiungere", quick:"Rapida",
@@ -230,6 +253,10 @@ const T = {
     iosTip:"Su iPhone o iPad: apri in Safari, tocca Condividi e poi «Aggiungi alla schermata Home»."
   },
   en:{
+    modeGame:"Mode", points:"Points", boardMode:"Board", length:"Track length", short:"Short", medium:"Medium", long:"Long",
+    square:"Square", all:"Everyone", allHint:"One plays and every team may guess.", startSquare:"Start: pick a challenge",
+    guessedBy:"Who guessed?", nobody:"Nobody", board:"Board",
+    howBoard:"Board: the square sets the challenge, the points you pick are the steps forward. On “Everyone” squares all teams guess and whoever gets it advances. First to the end wins.",
     tagline:"Draw. Describe. Act.", newGame:"New game", resume:"Resume game", how:"How to play",
     settings:"Settings", info:"About", teams:"Teams", addTeam:"Add team", remove:"Remove",
     teamName:"Team name", team:"Team", goal:"Target score", quick:"Quick",
@@ -281,6 +308,8 @@ const P = {
   draw:'<path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
   explain:'<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.9L3 21l1.9-5A8.4 8.4 0 0 1 4 11.5 8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/>',
   mime:'<circle cx="12" cy="4.5" r="2.5"/><path d="m4 9 8 2 8-4M12 11v5m0 0-4 6m4-6 4 6"/>',
+  all:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6"/>',
+  flag:'<path d="M5 22V4m0 0h13l-3 4 3 4H5"/>',
   dice:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/>',
   back:'<path d="m15 18-6-6 6-6"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>', plus:'<path d="M12 5v14M5 12h14"/>',
   trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0ZM7 6H3v1a4 4 0 0 0 4 4m10-5h4v1a4 4 0 0 1-4 4"/>',
@@ -429,22 +458,28 @@ function newSetup(){
   const prev = game?.teams;
   setup = {
     teams: prev ? prev.map(x => ({name:x.name, color:x.color})) : [0,1].map(i => ({name:"", color:i})),
-    goal: game ? (game.quick ? "quick" : game.target) : 30
+    goal: game && !game.board ? (game.quick ? "quick" : game.target) : 30,
+    mode: game && !game.board ? "points" : "board",
+    length: game?.board ? game.target : 40
   };
 }
 function startGame(){
-  const quick = setup.goal === "quick";
+  const board = setup.mode === "board", quick = !board && setup.goal === "quick";
   game = {
     teams: setup.teams.map((x,i) => ({name:x.name.trim() || `${t("team")} ${i+1}`, color:x.color, score:0})),
-    target: quick ? 12 : setup.goal, quick, turn:0, used:[], card:null, winner:null
+    target: board ? setup.length : quick ? 12 : setup.goal, board, quick, turn:0, used:[], card:null, winner:null
   };
+  move = null; sel.points = 3; sel.cat = "random";
   persist(); go("choose");
 }
 /* Pesca una parola mai uscita in questa partita */
 function drawWord(){
   const points = sel.points;
+  const square = game.board ? squareType(current().score) : "start";
+  const all = square === "all";
+  const want = square === "start" ? sel.cat : all ? "random" : square;
   const free = c => WORDS[c][points].map((_,i) => i).filter(i => !game.used.includes(`${c}.${points}.${i}`));
-  let cats = sel.cat === "random" ? CATS.filter(c => free(c).length) : [sel.cat];
+  let cats = want === "random" ? CATS.filter(c => free(c).length) : [want];
   if(!cats.length) cats = CATS;
   const cat = cats[Math.random()*cats.length|0];
   let pool = free(cat), recycled = false;
@@ -454,7 +489,7 @@ function drawWord(){
   }
   const i = pool[Math.random()*pool.length|0];
   game.used.push(`${cat}.${points}.${i}`);
-  game.card = {cat, points, i, recycled};
+  game.card = {cat, points, i, recycled, all};
   persist(); sfx.card(); go("card");
 }
 function beginTurn(){
@@ -462,14 +497,85 @@ function beginTurn(){
   strokes = []; ink = INKS[0]; erasing = false;
   go("play"); timerStart();
 }
-function outcome(ok){
+function outcome(who){                 // who: indice squadra che segna, o null
   if(!game?.card) return;               // protegge dal doppio tocco
-  if(ok){ current().score += game.card.points; sfx.good(); } else sfx.bad();
+  if(who !== null){
+    const team = game.teams[who];
+    move = game.board ? {team:who, from:team.score} : null;
+    team.score = Math.min(game.target, team.score + game.card.points); sfx.good();
+  } else { sfx.bad(); move = null; }
   game.card = null;
-  if(current().score >= game.target){ game.winner = game.turn; persist(); go("winner"); return; }
+  if(who !== null && game.teams[who].score >= game.target){ game.winner = who; persist(); go("winner"); return; }
   game.turn = (game.turn+1) % game.teams.length;
   sel.points = 3; sel.cat = "random";
-  persist(); go("choose"); openSheet("ranking");
+  persist(); go("choose"); if(!game.board) openSheet("ranking");
+}
+
+/* ---------- Tabellone ---------- */
+const COLS = 5;
+/* Tipo di casella: partenza, fine, "tutti" ogni 7, altrimenti le 3 prove a rotazione */
+const squareType = n => n===0 ? "start" : n===game.target ? "end" : n%7===0 ? "all" : CATS[(n-1)%3];
+const rowsCount = () => Math.ceil((game.target+1)/COLS);
+/* Percorso a serpentina: coordinate in percentuale del centro casella */
+function xy(n){
+  const r = Math.floor(n/COLS), c = r%2 ? COLS-1-n%COLS : n%COLS;
+  return [(c+.5)*100/COLS, (r+.5)*100/rowsCount()];
+}
+/* Pedine sulla stessa casella: leggermente sfalsate */
+function pawnXY(i, n){
+  const [x,y] = xy(n), off = [[-4,4],[4,4],[-4,-4],[4,-4]][i], h = COLS/rowsCount();
+  return [x+off[0], y+off[1]*h];
+}
+function boardMap(shown){
+  const cells = Array.from({length:game.target+1}, (_,n) => {
+    const [x,y] = xy(n), k = squareType(n);
+    const mark = k==="start" ? icon("play") : k==="end" ? icon("flag") : icon(k);
+    return `<div class="cell ${k}" style="left:${x}%;top:${y}%">${n?`<small>${n}</small>`:""}${mark}</div>`;
+  }).join("");
+  const pawns = game.teams.map((tm,i) => {
+    const [x,y] = pawnXY(i, shown?.[i] ?? tm.score);
+    return `<i class="pawn ${i===game.turn?"now":""}" data-pawn="${i}" style="--c:${COLORS[tm.color]};left:${x}%;top:${y}%" aria-label="${esc(tm.name)}"></i>`;
+  }).join("");
+  return `<div class="mapwrap glass"><div class="map" style="aspect-ratio:${COLS}/${rowsCount()}">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${Array.from({length:game.target+1},(_,n)=>xy(n).join(",")).join(" ")}"/></svg>${cells}${pawns}</div></div>`;
+}
+function centerOn(wrap, n){
+  if(wrap) wrap.scrollTo({top: wrap.firstElementChild.clientHeight*xy(n)[1]/100 - wrap.clientHeight/2, behavior:"smooth"});
+}
+/* La pedina avanza una casella alla volta */
+let move = null, hop = null;           // ultimo spostamento da animare
+function animateMove(){
+  clearInterval(hop);
+  const m = move; move = null;
+  const wrap = document.querySelector("#app .mapwrap");
+  if(!m) return centerOn(wrap, current().score);
+  let n = m.from;
+  centerOn(wrap, n);
+  hop = setInterval(() => {
+    const el = wrap.querySelector(`[data-pawn="${m.team}"]`);
+    if(n >= game.teams[m.team].score || !el?.isConnected){ clearInterval(hop); centerOn(wrap, current().score); return; }
+    const [x,y] = pawnXY(m.team, ++n);
+    el.style.left = x+"%"; el.style.top = y+"%"; centerOn(wrap, n); tone(440+n*6, .06, 0, "triangle", .12);
+  }, 260);
+}
+/* Pulsanti di esito: nelle caselle "Tutti" si sceglie chi ha indovinato */
+function verdict(){
+  const c = game.card;
+  if(c.all) return `<div class="outcome"><p class="label" style="margin:0 4px">${t("guessedBy")} (+${c.points})</p>
+    ${game.teams.map((x,i) => `<button class="btn glass" style="border-left:8px solid ${COLORS[x.color]}" data-act="okTeam" data-v="${i}">${esc(x.name)}</button>`).join("")}
+    <button class="btn glass bad" data-act="ko">${t("nobody")}</button></div>`;
+  return `<div class="outcome"><button class="btn glass good" data-act="ok">${t("guessed")} (+${c.points} ${t("pointsShort")})</button>
+    <button class="btn glass bad" data-act="ko">${t("notGuessed")}</button></div>`;
+}
+function chooseBoard(){
+  const n = current().score, k = squareType(n);
+  return `${head(t("turnOf"), "home", rankBtn())}
+    <div class="card glass turn boardturn" style="--c:${COLORS[current().color]}">
+      <div><strong>${esc(current().name)}</strong><span class="muted">${k==="start" ? t("startSquare") : `${t("square")} ${n} · ${t(k)}`}</span></div></div>
+    ${boardMap(move ? {[move.team]:move.from} : null)}
+    ${k==="start" ? `<div class="grid3 compact">${CATS.map(c => `<button class="pick glass tap" data-act="cat" data-v="${c}" aria-pressed="${sel.cat===c}">${icon(c)}${t(c)}</button>`).join("")}</div>` : ""}
+    <div class="grid3 compact">${[3,4,5].map(p => `<button class="pick glass tap" data-act="points" data-v="${p}" aria-pressed="${sel.points===p}"><b>${p}</b>${t("pointsShort")}</button>`).join("")}</div>
+    <button class="btn glass primary" data-act="drawWord">${t("drawCard")}</button>`;
 }
 
 /* =========================================================
@@ -501,12 +607,15 @@ const SCREENS = {
       <div class="dots">${COLORS.map((c,k) => `<button class="dot tap" style="--c:${c}" data-act="color" data-v="${i}:${k}" aria-pressed="${tm.color===k}" aria-label="${t("color")} ${k+1}"></button>`).join("")}</div>
     </div>`).join("")}
     ${setup.teams.length<4 ? `<button class="btn glass" data-act="addTeam">${icon("plus")}${t("addTeam")}</button>` : ""}
-    <div><p class="label">${t("goal")}</p>${seg("goal", [["quick",t("quick")],[20,20],[30,30],[50,50]], setup.goal)}
-    ${setup.goal==="quick" ? `<p class="label" style="margin-top:10px">${t("quickNote")}</p>` : ""}</div>
+    <div><p class="label">${t("modeGame")}</p>${seg("gameMode", [["board",t("boardMode")],["points",t("points")]], setup.mode)}</div>
+    ${setup.mode==="board"
+      ? `<div><p class="label">${t("length")}</p>${seg("length", [[30,t("short")],[40,t("medium")],[50,t("long")]], setup.length)}</div>`
+      : `<div><p class="label">${t("goal")}</p>${seg("goal", [["quick",t("quick")],[20,20],[30,30],[50,50]], setup.goal)}
+    ${setup.goal==="quick" ? `<p class="label" style="margin-top:10px">${t("quickNote")}</p>` : ""}</div>`}
     <div class="grow"></div>
     <button class="btn glass primary" data-act="startGame">${t("start")}</button>`,
 
-  choose: () => `${head(t("turnOf"), "home", rankBtn())}
+  choose: () => game.board ? chooseBoard() : `${head(t("turnOf"), "home", rankBtn())}
     <div class="card glass turn" style="--c:${COLORS[current().color]}">
       <strong>${esc(current().name)}</strong><span class="score">${current().score}<small class="muted" style="font-size:14px"> / ${game.target}</small></span></div>
     <div class="grow"></div>
@@ -522,7 +631,7 @@ const SCREENS = {
     ${c.recycled ? `<p class="label" style="text-align:center">${t("recycled")}</p>` : ""}
     <div class="center">
       <button class="flip peek" data-hold aria-label="${t("hold")}"><div class="inner">
-        <div class="face front glass">${icon(c.cat)}<div class="word">${t(c.cat)}</div><p class="muted">${c.points} ${t("pointsShort")} · ${t("secret")}</p><p>${t("hold")}</p></div>
+        <div class="face front glass">${icon(c.cat)}<div class="word">${t(c.cat)}</div>${c.all ? `<p><b>${t("all")}:</b> ${t("allHint")}</p>` : ""}<p class="muted">${c.points} ${t("pointsShort")} · ${t("secret")}</p><p>${t("hold")}</p></div>
         <div class="face back"><p>${t(c.cat)} · ${c.points} ${t("pointsShort")}</p><div class="word" id="secret"></div><p style="opacity:.65;font-size:14px">${t(c.cat+"Hint")}</p></div>
       </div></button>
     </div>
@@ -532,9 +641,6 @@ const SCREENS = {
     const controls = `
       <button class="btn glass" data-act="pause" id="pauseBtn">${icon(timer.running||timer.left===timer.total?"pause":"play")}${t(timer.running||timer.left===timer.total?"pause":"play")}</button>
       <button class="btn glass peek" data-peek>${icon("eye")}<span id="peekText">${t("peek")}</span></button>`;
-    const verdict = `<div class="outcome">
-      <button class="btn glass good" data-act="ok">${t("guessed")} (+${c.points} ${t("pointsShort")})</button>
-      <button class="btn glass bad" data-act="ko">${t("notGuessed")}</button></div>`;
     return `${head(`${esc(current().name)} · ${t(c.cat)}`, "quit", rankBtn())}
     ${isDraw ? `<div class="playtop">${ring(true)}<div class="col">${controls}</div></div>
       <div class="board glass"><div class="paper"><canvas id="cv"></canvas></div>
@@ -544,15 +650,13 @@ const SCREENS = {
           <button class="iconbtn tap" data-act="clear" aria-label="${t("clear")}">${icon("trash")}</button>
         </div></div>`
     : `<div class="center">${ring(false)}<p class="muted" style="text-align:center">${t(c.cat+"Hint")}</p>${controls}</div>`}
-    ${verdict}`; },
+    ${verdict()}`; },
 
   result: () => { const c = game.card; return `${head(t("timeUp"), "home", rankBtn())}
     <div class="center" style="text-align:center">
       <div class="card glass"><p class="muted">${t("theWord")}</p><div class="word" style="margin:10px 0">${esc(wordText())}</div><p class="muted">${esc(current().name)} · ${t(c.cat)}</p></div>
     </div>
-    <div class="outcome">
-      <button class="btn glass good" data-act="ok">${t("guessed")} (+${c.points} ${t("pointsShort")})</button>
-      <button class="btn glass bad" data-act="ko">${t("notGuessed")}</button></div>`; },
+    ${verdict()}`; },
 
   winner: () => { const w = game.teams[game.winner]; return `<div class="center" style="text-align:center">
       <p class="muted">${t("wins")}</p>
@@ -571,8 +675,9 @@ function ranking(){
 
 function render(animate){
   const app = document.getElementById("app");
-  app.innerHTML = `<div class="screen ${animate?"enter":""}">${SCREENS[screen]()}</div>`;
+  app.innerHTML = `<div class="screen ${animate?"enter":""} ${screen==="choose"&&game.board?"fit":""}">${SCREENS[screen]()}</div>`;
   if(screen === "play"){ paintTimer(); if(game.card.cat === "draw") initBoard(); }
+  if(screen === "choose" && game.board) animateMove();
   if(screen === "card") bindHold(app.querySelector("[data-hold]"), open => {
     const card = app.querySelector("[data-hold]");
     card.classList.toggle("open", open);
@@ -601,14 +706,14 @@ function go(s){
    ========================================================= */
 let sheet = null;
 const SHEETS = {
-  how: () => `<h3>${t("how")}</h3><div class="stack"><p class="muted">${t("howNeed")}</p><ol>${t("howList").map(x => `<li>${x}</li>`).join("")}</ol></div>`,
+  how: () => `<h3>${t("how")}</h3><div class="stack"><p class="muted">${t("howNeed")}</p><ol>${t("howList").map(x => `<li>${x}</li>`).join("")}</ol><p>${t("howBoard")}</p></div>`,
   settings: () => `<h3>${t("settings")}</h3><div class="stack">
     <div><p class="label">${t("timer")}</p>${seg("setTimer", [30,60,90,120].map(n => [n, n+" "+t("sec")]), prefs.timer)}</div>
     <div><p class="label">${t("sound")}</p>${seg("setSound", [["on",t("on")],["off",t("off")]], prefs.sound?"on":"off")}</div>
     <div><p class="label">${t("lang")}</p>${seg("setLang", [["it","Italiano"],["en","English"]], prefs.lang)}</div>
     <div><p class="label">${t("theme")}</p>${seg("setTheme", [["dark",t("dark")],["light",t("light")]], prefs.theme)}</div></div>`,
   info: () => `<h3>${t("info")}</h3><div class="stack"><p>${t("about")}</p><p class="muted">${t("iosTip")}</p></div>`,
-  ranking: () => `<h3>${t("ranking")}</h3>${ranking()}`,
+  ranking: () => game.board ? `<h3>${t("board")}</h3>${boardMap()}${ranking()}` : `<h3>${t("ranking")}</h3>${ranking()}`,
   quit: () => `<h3>${t("quit")}</h3><div class="stack"><p class="muted">${t("quitText")}</p>
     <button class="btn glass primary" data-act="close">${t("stay")}</button><button class="btn glass" data-act="home">${t("quitYes")}</button></div>`,
   overwrite: () => `<h3>${t("overwrite")}</h3><div class="stack"><p class="muted">${t("overwriteText")}</p>
@@ -620,6 +725,7 @@ function openSheet(name){
   sheet = name;
   document.getElementById("sheetBody").innerHTML = SHEETS[name]();
   document.getElementById("overlay").classList.add("open-sheet");
+  if(name === "ranking" && game.board) centerOn(document.querySelector("#sheetBody .mapwrap"), current().score);
 }
 function closeSheet(){
   sheet = null;
@@ -669,6 +775,8 @@ const ACTIONS = {
     if(other) other.color = setup.teams[i].color;
     setup.teams[i].color = k; render(false);
   },
+  gameMode: v => { setup.mode = v; render(false); },
+  length: v => { setup.length = +v; render(false); },
   goal: v => { setup.goal = v==="quick" ? v : +v; render(false); },
   startGame,
   points: v => { sel.points = +v; render(false); },
@@ -679,8 +787,9 @@ const ACTIONS = {
   eraser: () => { erasing = !erasing; syncTools(); },
   undo: () => { strokes.pop(); redraw(); },
   clear: () => { if(strokes.length){ strokes = []; redraw(); } },
-  ok: () => { timerPause(); resumeAfterSheet = false; outcome(true); },
-  ko: () => { timerPause(); resumeAfterSheet = false; outcome(false); },
+  ok: () => { timerPause(); resumeAfterSheet = false; outcome(game.turn); },
+  ko: () => { timerPause(); resumeAfterSheet = false; outcome(null); },
+  okTeam: v => { timerPause(); resumeAfterSheet = false; outcome(+v); },
   again: () => { newSetup(); startGame(); },
   setTimer: v => setPref("timer", +v),
   setSound: v => { setPref("sound", v==="on"); if(prefs.sound) sfx.good(); },

@@ -11,6 +11,9 @@ Gioco a squadre in un solo `index.html`, installabile come PWA. Nessuna build.
 ## Installare su iPhone / iPad
 Apri il link in Safari → Condividi → **Aggiungi alla schermata Home**.
 
+## Modalità
+- **Tabellone** (percorso corto, medio o lungo) oppure **Punti**.
+
 ## Modifiche
 - Parole: oggetto `WORDS` in `index.html`, formato `"italiano|english"`.
 - Dopo aver cambiato i file in cache, aumenta `CACHE` in `sw.js`.
