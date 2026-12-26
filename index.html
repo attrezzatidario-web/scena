@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="it" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Scena · Disegna, spiega, mima</title>
+<meta name="description" content="Gioco a squadre: disegna, spiega o mima la parola segreta prima che scada il tempo.">
+<meta name="theme-color" content="#04231d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scena">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+/* ---------- Token ---------- */
+:root{
+  --bg:#03201a; --text:#f2fbf8; --muted:rgba(242,251,248,.66);
+  --glass:rgba(255,255,255,.12); --glass-strong:rgba(255,255,255,.2);
+  --line:rgba(255,255,255,.25); --shadow:0 12px 40px rgba(0,0,0,.28);
+  --sheet:rgba(14,52,44,.78); --amber:#ffb340; --orange:#ff8a34;
+  --o1:#12c98a; --o2:#0ea5a0; --o3:#f59e2c;
+  --spring:cubic-bezier(.32,.72,0,1); --pop:cubic-bezier(.34,1.45,.64,1);
+  color-scheme:dark;
+}
+[data-theme="light"]{
+  --bg:#dff3ec; --text:#06251e; --muted:rgba(6,37,30,.64);
+  --glass:rgba(255,255,255,.52); --glass-strong:rgba(255,255,255,.8);
+  --line:rgba(255,255,255,.85); --shadow:0 12px 34px rgba(8,70,55,.14);
+  --sheet:rgba(240,250,246,.85);
+  --o1:#5fe0b0; --o2:#6fd4d4; --o3:#ffc974;
+  color-scheme:light;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,sans-serif;
+  background:var(--bg);color:var(--text);overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- Sfondo mesh ---------- */
+.bg{position:fixed;inset:-20vmax;z-index:-1;pointer-events:none}
+.bg i{position:absolute;border-radius:50%;filter:blur(80px);opacity:.55;will-change:transform}
+.bg i:nth-child(1){width:60vmax;height:60vmax;left:0;top:0;background:var(--o1);animation:drift 34s ease-in-out infinite alternate}
+.bg i:nth-child(2){width:55vmax;height:55vmax;right:0;top:25%;background:var(--o2);animation:drift 46s ease-in-out -12s infinite alternate-reverse}
+.bg i:nth-child(3){width:38vmax;height:38vmax;left:25%;bottom:0;background:var(--o3);opacity:.34;animation:drift 52s ease-in-out -30s infinite alternate}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(9vmax,6vmax) scale(1.14)}100%{transform:translate(-6vmax,10vmax) scale(.92)}}
+
+/* ---------- Layout ---------- */
+#app{height:100%;height:100dvh;overflow-y:auto;overscroll-behavior:contain}
+.screen{
+  min-height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:16px;
+  padding:calc(env(safe-area-inset-top) + 16px) calc(env(safe-area-inset-right) + 20px) calc(env(safe-area-inset-bottom) + 20px) calc(env(safe-area-inset-left) + 20px);
+}
+.screen.enter{animation:enter .55s var(--spring) both}
+@keyframes enter{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+.center{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px}
+.grow{flex:1}
+
+/* ---------- Glass ---------- */
+.glass{
+  background:var(--glass);border:1px solid var(--line);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.22);
+}
+.card{border-radius:26px;padding:18px}
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;
+  padding:0 22px;border-radius:999px;font-weight:600;font-size:17px;letter-spacing:-.01em;
+  transition:transform .35s var(--pop),background .2s,opacity .2s;
+}
+.btn:active,.tap:active{transform:scale(.97)}
+.btn.primary{
+  background:linear-gradient(180deg,rgba(255,184,74,.95),rgba(255,132,44,.92));color:#2b1400;
+  border-color:rgba(255,226,180,.7);box-shadow:0 10px 36px rgba(255,146,46,.45),inset 0 1px 0 rgba(255,255,255,.55);
+}
+.btn.good{background:rgba(48,209,120,.9);color:#04200f;border-color:rgba(220,255,235,.6)}
+.btn.bad{background:rgba(255,105,97,.22)}
+.btn:disabled{opacity:.4;pointer-events:none}
+.tap{transition:transform .35s var(--pop),background .2s}
+.iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+header h2{font-size:17px;font-weight:650;text-align:center;flex:1}
+.spacer{width:44px}
+.label{font-size:13px;font-weight:600;color:var(--muted);margin:0 4px 8px}
+.muted{color:var(--muted)}
+
+/* ---------- Home ---------- */
+.logo{text-align:center;margin-bottom:28px}
+.logo h1{
+  font-size:clamp(58px,19vw,92px);font-weight:850;letter-spacing:.04em;line-height:1;
+  background:linear-gradient(180deg,var(--text) 40%,var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.logo p{margin-top:10px;color:var(--muted);font-size:15px;letter-spacing:.02em}
+
+/* ---------- Setup ---------- */
+.team{display:flex;flex-direction:column;gap:12px;padding:14px 16px;border-radius:22px}
+.team .row{display:flex;align-items:center;gap:10px}
+.team input{flex:1;min-width:0;background:transparent;border:0;font-size:18px;font-weight:650;-webkit-user-select:text;user-select:text;border-bottom:1px solid var(--line);padding:6px 0}
+.dots{display:flex;gap:14px}
+.dot{width:30px;height:30px;border-radius:50%;background:var(--c);box-shadow:inset 0 1px 1px rgba(255,255,255,.4)}
+.dot[aria-pressed="true"]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--c)}
+.seg{display:flex;gap:4px;padding:4px;border-radius:999px}
+.seg button{flex:1;min-height:42px;border-radius:999px;font-weight:600;font-size:15px}
+.seg button[aria-pressed="true"]{background:var(--glass-strong);box-shadow:0 2px 10px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.3)}
+
+/* ---------- Turno ---------- */
+.turn{display:flex;align-items:center;gap:14px;border-left:6px solid var(--c)}
+.turn strong{font-size:26px;font-weight:750;display:block;overflow-wrap:anywhere}
+.turn .score{margin-left:auto;font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pick{border-radius:22px;padding:18px 6px;display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.pick b{font-size:30px;font-weight:800;line-height:1}
+.pick svg.i{width:30px;height:30px}
+.pick[aria-pressed="true"]{background:var(--glass-strong);border-color:var(--amber);box-shadow:0 0 0 1px var(--amber),0 10px 30px rgba(255,160,50,.25)}
+
+/* ---------- Carta segreta ---------- */
+.flip{perspective:1200px;width:100%;max-width:330px;aspect-ratio:3/4;max-height:52dvh;margin:0 auto;display:block;touch-action:none}
+.flip .inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .6s var(--spring)}
+.flip.open .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.face.back{transform:rotateY(180deg);background:rgba(255,255,255,.94);color:#06251e}
+.flip .front,.flip .back{transition:visibility 0s .18s}
+.flip.open .front,.flip:not(.open) .back{visibility:hidden}
+.face svg.i{width:54px;height:54px;stroke-width:1.6}
+.word{font-size:clamp(28px,9vw,40px);font-weight:800;letter-spacing:-.02em;line-height:1.1;overflow-wrap:anywhere}
+
+/* ---------- Gioco e timer ---------- */
+.ring{position:relative;width:min(230px,60vw);aspect-ratio:1;margin:0 auto;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:12;stroke-linecap:round}
+.ring .track{stroke:var(--glass-strong)}
+.ring .prog{stroke:var(--amber);transition:stroke-dashoffset .12s linear,stroke .3s}
+.ring output{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(34px,15vw,62px);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.ring.urgent .prog{stroke:#ff453a}
+.ring.urgent output{color:#ff453a;animation:pulse 1s var(--spring) infinite}
+@keyframes pulse{30%{transform:scale(1.07)}}
+.ring.small{width:104px}
+.ring.small output{font-size:30px}
+.ring.small circle{stroke-width:16}
+.playtop{display:flex;align-items:center;gap:12px}
+.playtop .col{flex:1;display:flex;flex-direction:column;gap:8px}
+.playtop .btn{min-height:46px;font-size:15px}
+.peek{touch-action:none}
+.board{padding:10px;border-radius:26px;display:flex;flex-direction:column;gap:10px;flex:1;min-height:340px}
+.paper{flex:1;position:relative;background:#fbfdfc;border-radius:18px;overflow:hidden;min-height:240px}
+.paper canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.tools{display:flex;align-items:center;justify-content:space-between;gap:2px}
+.tools .dot{width:28px;height:28px}
+.tools .iconbtn{width:40px;height:40px}
+.tools .iconbtn[aria-pressed="true"]{background:var(--glass-strong)}
+.outcome{display:flex;flex-direction:column;gap:10px}
+
+/* ---------- Classifica ---------- */
+.rank{display:flex;flex-direction:column;gap:16px}
+.rank .top{display:flex;justify-content:space-between;gap:10px;font-weight:650;margin-bottom:7px}
+.track-bar{height:14px;border-radius:99px;background:var(--glass-strong);overflow:hidden}
+.track-bar i{display:block;height:100%;border-radius:99px;background:var(--c);transition:width .8s var(--spring);box-shadow:inset 0 1px 1px rgba(255,255,255,.45)}
+
+/* ---------- Bottom sheet ---------- */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.42);opacity:0;pointer-events:none;transition:opacity .35s;z-index:10}
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:540px;max-height:86dvh;overflow-y:auto;z-index:11;
+  border-radius:32px 32px 0 0;background:var(--sheet);padding:8px 20px calc(env(safe-area-inset-bottom) + 24px);
+  transform:translateY(105%);visibility:hidden;transition:transform .5s var(--spring),visibility 0s .5s;
+}
+.open-sheet .scrim{opacity:1;pointer-events:auto}
+.open-sheet .sheet{transform:none;visibility:visible;transition:transform .5s var(--spring)}
+.grab{padding:6px 0 14px;touch-action:none;cursor:grab}
+.grab::before{content:"";display:block;width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto}
+.sheet h3{font-size:22px;font-weight:750;margin-bottom:16px}
+.sheet .stack{display:flex;flex-direction:column;gap:16px}
+.sheet p,.sheet li{line-height:1.55;font-size:15px}
+.sheet ol{padding-left:20px;display:flex;flex-direction:column;gap:8px}
+
+@media (min-width:760px){
+  .screen.wide{max-width:760px}
+  .btn{min-height:60px}
+}
+@media (max-height:700px){ .board{min-height:250px} .paper{min-height:160px} .screen{gap:10px} .outcome .btn{min-height:48px} .ring:not(.small){width:180px} .logo{margin-bottom:8px} }
+@media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation:none!important;transition-duration:.01ms!important} }
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+<main id="app"></main>
+<div id="overlay">
+  <div class="scrim" data-act="close"></div>
+  <section class="sheet glass" role="dialog" aria-modal="true">
+    <div class="grab"></div>
+    <div id="sheetBody"></div>
+  </section>
+</div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   1. TESTI (italiano / inglese)
+   ========================================================= */
+const T = {
+  it:{
+    tagline:"Disegna. Spiega. Mima.", newGame:"Nuova partita", resume:"Continua partita", how:"Come si gioca",
+    settings:"Impostazioni", info:"Info", teams:"Squadre", addTeam:"Aggiungi squadra", remove:"Rimuovi",
+    teamName:"Nome squadra", team:"Squadra", goal:"Punteggio da raggiungere", quick:"Rapida",
+    quickNote:"Rapida: si vince a 12 punti, turni da 45 secondi.", start:"Inizia", turnOf:"Tocca a",
+    difficulty:"Difficoltà", mode:"Prova", random:"Carta a caso", draw:"Disegno", explain:"Spiegazione", mime:"Mimo",
+    drawCard:"Pesca la carta", pointsShort:"pt", secret:"Carta segreta",
+    hold:"Fai guardare solo chi gioca, poi tieni premuto", ready:"Sono pronto, via al timer",
+    drawHint:"Disegna senza scrivere lettere o numeri.", explainHint:"Spiega a parole senza usare la parola o i suoi derivati.",
+    mimeHint:"Solo gesti: niente parole né suoni.", pause:"Pausa", play:"Riprendi", peek:"Rivedi parola",
+    stop:"Fine turno", timeUp:"Tempo scaduto", theWord:"La parola era", guessed:"Indovinato!", notGuessed:"Non indovinato",
+    ranking:"Classifica", wins:"Vince", again:"Rivincita", home:"Home", eraser:"Gomma", undo:"Annulla", clear:"Pulisci tutto",
+    color:"Colore", timer:"Durata del turno", sound:"Suoni", on:"Attivi", off:"Muti", lang:"Lingua", theme:"Aspetto",
+    dark:"Scuro", light:"Chiaro", sec:"s", quit:"Uscire dal turno?", quitText:"La partita resta salvata con la stessa carta.",
+    quitYes:"Torna alla home", stay:"Continua a giocare", overwrite:"Iniziare una nuova partita?",
+    overwriteText:"La partita in corso verrà cancellata.", overwriteYes:"Sì, nuova partita", cancel:"Annulla",
+    recycled:"Parole finite in questa categoria: si ricomincia il mazzo.",
+    howList:["Dividetevi in 2–4 squadre.","A turno, un giocatore sceglie difficoltà (3, 4 o 5 punti) e prova, oppure pesca a caso.","Legge la parola di nascosto tenendo premuta la carta.","Disegna, spiega o mima: la sua squadra deve indovinare prima che scada il tempo.","Se indovina, la squadra prende i punti. Vince chi raggiunge per primo l'obiettivo."],
+    howNeed:"Serve solo questo dispositivo e almeno 4 persone.",
+    about:"Scena è un party game a squadre, gratuito, senza pubblicità e senza raccolta dati. Funziona anche offline. Le partite restano salvate solo su questo dispositivo.",
+    iosTip:"Su iPhone o iPad: apri in Safari, tocca Condividi e poi «Aggiungi alla schermata Home»."
+  },
+  en:{
+    tagline:"Draw. Describe. Act.", newGame:"New game", resume:"Resume game", how:"How to play",
+    settings:"Settings", info:"About", teams:"Teams", addTeam:"Add team", remove:"Remove",
+    teamName:"Team name", team:"Team", goal:"Target score", quick:"Quick",
+    quickNote:"Quick: first to 12 points, 45-second turns.", start:"Start", turnOf:"Now playing",
+    difficulty:"Difficulty", mode:"Challenge", random:"Random card", draw:"Draw", explain:"Describe", mime:"Mime",
+    drawCard:"Draw a card", pointsShort:"pts", secret:"Secret card",
+    hold:"Only the player looks, then press and hold", ready:"Ready, start the timer",
+    drawHint:"Draw without writing letters or numbers.", explainHint:"Describe it without saying the word or its derivatives.",
+    mimeHint:"Gestures only: no words, no sounds.", pause:"Pause", play:"Resume", peek:"Peek word",
+    stop:"End turn", timeUp:"Time's up", theWord:"The word was", guessed:"Guessed!", notGuessed:"Not guessed",
+    ranking:"Standings", wins:"Winner", again:"Rematch", home:"Home", eraser:"Eraser", undo:"Undo", clear:"Clear all",
+    color:"Color", timer:"Turn length", sound:"Sound", on:"On", off:"Off", lang:"Language", theme:"Appearance",
+    dark:"Dark", light:"Light", sec:"s", quit:"Leave this turn?", quitText:"The game stays saved with the same card.",
+    quitYes:"Back to home", stay:"Keep playing", overwrite:"Start a new game?",
+    overwriteText:"The current game will be deleted.", overwriteYes:"Yes, new game", cancel:"Cancel",
+    recycled:"No new words left here: the deck restarts.",
+    howList:["Split into 2–4 teams.","On each turn one player picks difficulty (3, 4 or 5 points) and challenge, or draws at random.","They read the word in secret by holding the card.","They draw, describe or mime it: their team must guess before time runs out.","A correct guess scores the points. First team to the target wins."],
+    howNeed:"All you need is this device and at least 4 people.",
+    about:"Scena is a free team party game with no ads and no data collection. It works offline. Games are saved only on this device.",
+    iosTip:"On iPhone or iPad: open in Safari, tap Share, then “Add to Home Screen”."
+  }
+};
+
+/* =========================================================
+   2. DATABASE PAROLE  ("italiano|english")
+   ========================================================= */
+const WORDS = {
+  draw:{
+    3:["Gatto|Cat","Casa|House","Sole|Sun","Albero|Tree","Bicicletta|Bicycle","Ombrello|Umbrella","Pizza|Pizza","Pesce|Fish","Chiave|Key","Luna|Moon","Fiore|Flower","Occhiali|Glasses","Gelato|Ice cream","Barca|Boat","Scarpa|Shoe","Farfalla|Butterfly","Candela|Candle","Scala|Ladder"],
+    4:["Faro|Lighthouse","Vulcano|Volcano","Paracadute|Parachute","Astronauta|Astronaut","Mulino a vento|Windmill","Semaforo|Traffic light","Ragnatela|Spider web","Castello di sabbia|Sandcastle","Pinguino|Penguin","Mongolfiera|Hot air balloon","Clessidra|Hourglass","Spaventapasseri|Scarecrow","Cactus|Cactus","Altalena|Swing","Sottomarino|Submarine","Igloo|Igloo","Fontana|Fountain","Trattore|Tractor"],
+    5:["Eclissi|Eclipse","Labirinto|Maze","Traslocare|Moving house","Fuso orario|Time zone","Nostalgia|Nostalgia","Ingorgo|Traffic jam","Eco|Echo","Gravità|Gravity","Colloquio di lavoro|Job interview","Riciclaggio dei rifiuti|Recycling","Insonnia|Insomnia","Miraggio|Mirage","Inflazione|Inflation","Appuntamento al buio|Blind date","Passaparola|Word of mouth","Effetto domino|Domino effect","Blackout|Blackout","Dogana|Customs"]
+  },
+  explain:{
+    3:["Frigorifero|Fridge","Dentista|Dentist","Spiaggia|Beach","Biblioteca|Library","Cuscino|Pillow","Ascensore|Lift","Compleanno|Birthday","Valigia|Suitcase","Giraffa|Giraffe","Forno|Oven","Treno|Train","Specchio|Mirror","Pompiere|Firefighter","Cioccolato|Chocolate","Neve|Snow","Calendario|Calendar","Supermercato|Supermarket","Chitarra|Guitar"],
+    4:["Termostato|Thermostat","Condominio|Apartment block","Bussola|Compass","Sindaco|Mayor","Vaccino|Vaccine","Archeologo|Archaeologist","Abbonamento|Subscription","Ghiacciaio|Glacier","Testimone di nozze|Best man","Scadenza|Deadline","Aperitivo|Aperitif","Antifurto|Burglar alarm","Pendolare|Commuter","Caparra|Deposit","Acquedotto|Aqueduct","Letargo|Hibernation","Doppiatore|Voice actor","Garanzia|Warranty"],
+    5:["Ironia|Irony","Algoritmo|Algorithm","Serendipità|Serendipity","Burocrazia|Bureaucracy","Metafora|Metaphor","Procrastinare|Procrastinate","Sostenibilità|Sustainability","Paradosso|Paradox","Coscienza|Conscience","Déjà vu|Déjà vu","Diplomazia|Diplomacy","Effetto placebo|Placebo effect","Meritocrazia|Meritocracy","Usucapione|Adverse possession","Empatia|Empathy","Anacronismo|Anachronism","Plagio|Plagiarism","Ossimoro|Oxymoron"]
+  },
+  mime:{
+    3:["Nuotare|Swimming","Cucinare|Cooking","Dormire|Sleeping","Pescare|Fishing","Guidare|Driving","Ballare|Dancing","Scimmia|Monkey","Telefonare|Making a call","Lavarsi i denti|Brushing teeth","Calciare un rigore|Taking a penalty","Starnutire|Sneezing","Pittore|Painter","Sciare|Skiing","Piangere|Crying","Suonare il violino|Playing violin","Coniglio|Rabbit","Fotografo|Photographer","Stirare|Ironing"],
+    4:["Montare una tenda|Pitching a tent","Cambiare una gomma|Changing a tyre","Direttore d'orchestra|Conductor","Sonnambulo|Sleepwalker","Mungere una mucca|Milking a cow","Surfista|Surfer","Arbitro|Referee","Equilibrista|Tightrope walker","Parrucchiere|Hairdresser","Cane al guinzaglio|Dog on a leash","Tagliare il prato|Mowing the lawn","Robot|Robot","Mal di mare|Seasickness","Scalare una montagna|Climbing a mountain","Cercare parcheggio|Looking for parking","Fare un selfie di gruppo|Group selfie","Impastare il pane|Kneading bread","Statua|Statue"],
+    5:["Perdere il treno|Missing the train","Montare un mobile|Assembling furniture","Assenza di gravità|Zero gravity","Primo appuntamento|First date","Sabbie mobili|Quicksand","Ipnotizzare|Hypnotising","Wi-Fi che non prende|No Wi-Fi signal","Mosca fastidiosa di notte|Annoying fly at night","Bloccato in ascensore|Stuck in a lift","Vincere alla lotteria|Winning the lottery","Gelosia|Jealousy","Evoluzione dell'uomo|Human evolution","Camminare sui carboni|Walking on coals","Regalo sgradito|Unwanted gift","Riunione noiosa|Boring meeting","Disinnescare un allarme|Silencing an alarm","Macchina del tempo|Time machine","Pinocchio|Pinocchio"]
+  }
+};
+
+/* =========================================================
+   3. ICONE (tratto in stile Lucide)
+   ========================================================= */
+const P = {
+  draw:'<path d="M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
+  explain:'<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.9L3 21l1.9-5A8.4 8.4 0 0 1 4 11.5 8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/>',
+  mime:'<circle cx="12" cy="4.5" r="2.5"/><path d="m4 9 8 2 8-4M12 11v5m0 0-4 6m4-6 4 6"/>',
+  dice:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/>',
+  back:'<path d="m15 18-6-6 6-6"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>', plus:'<path d="M12 5v14M5 12h14"/>',
+  trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0ZM7 6H3v1a4 4 0 0 0 4 4m10-5h4v1a4 4 0 0 1-4 4"/>',
+  eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  pause:'<path d="M9 5v14M15 5v14"/>', play:'<path d="m7 4 13 8-13 8Z"/>',
+  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+  trash:'<path d="M3 6h18M8 6V4h8v2m3 0-1 15H6L5 6"/>',
+  eraser:'<path d="m7 21-4-4a2 2 0 0 1 0-3L13 4a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-9 9Zm15 0H7M8 9l8 8"/>'
+};
+const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+
+/* =========================================================
+   4. STATO E SALVATAGGIO
+   ========================================================= */
+const COLORS = ["#0a84ff","#ff6f61","#30d158","#bf5af2","#ffb340"]; // blu, corallo, verde, viola, ambra
+const CATS = ["draw","explain","mime"];
+const load = (k,d) => { try{ const v = JSON.parse(localStorage.getItem(k)); return v ?? d; }catch{ return d; } };
+const save = (k,v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} };
+
+const prefs = Object.assign(
+  {timer:60, sound:true, lang:(navigator.language||"it").startsWith("en")?"en":"it",
+   theme:matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"},
+  load("scena.prefs",{})
+);
+let game = load("scena.game", null);   // partita in corso
+let setup = null;                      // bozza schermata squadre
+let screen = "home";
+const sel = {points:3, cat:"random"};
+
+const t = k => T[prefs.lang][k];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const current = () => game.teams[game.turn];
+const persist = () => save("scena.game", game);
+const wordText = () => { const c = game.card; return WORDS[c.cat][c.points][c.i].split("|")[prefs.lang==="it"?0:1]; };
+const turnSeconds = () => game.quick ? 45 : prefs.timer;
+
+/* =========================================================
+   5. AUDIO (Web Audio API, nessun file esterno)
+   ========================================================= */
+let ac = null;
+function unlockAudio(){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if(ac.state !== "running") ac.resume();
+  }catch{}
+}
+function tone(freq, dur, delay=0, type="sine", vol=.2){
+  if(!prefs.sound || !ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + delay;
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(.0001, s);
+  g.gain.exponentialRampToValueAtTime(vol, s+.01);
+  g.gain.exponentialRampToValueAtTime(.0001, s+dur);
+  o.connect(g).connect(ac.destination); o.start(s); o.stop(s+dur+.02);
+}
+const sfx = {
+  tick:n => tone(n<=3?1320:880, .09, 0, "sine", n<=3?.3:.18),
+  end:() => [0,.22,.44].forEach(d => tone(220,.18,d,"square",.16)),
+  good:() => [523,659,784,1047].forEach((f,i) => tone(f,.22,i*.09,"triangle")),
+  bad:() => { tone(300,.18,0,"triangle"); tone(220,.3,.14,"triangle"); },
+  card:() => tone(520,.08,0,"triangle",.14)
+};
+
+/* =========================================================
+   6. TIMER (basato sull'orologio, non accumula ritardi)
+   ========================================================= */
+const timer = {total:60000, left:60000, endAt:0, id:null, running:false, lastSec:null};
+function timerStart(){
+  timer.endAt = performance.now() + timer.left; timer.running = true;
+  clearInterval(timer.id); timer.id = setInterval(timerTick, 100); wake(true);
+}
+function timerPause(){
+  if(!timer.running) return;
+  timer.left = Math.max(0, timer.endAt - performance.now()); timer.running = false;
+  clearInterval(timer.id); wake(false);
+}
+function timerTick(){
+  timer.left = Math.max(0, timer.endAt - performance.now());
+  const sec = Math.ceil(timer.left/1000);
+  if(sec !== timer.lastSec){ timer.lastSec = sec; if(sec<=10 && sec>0){ sfx.tick(sec); navigator.vibrate?.(30); } }
+  paintTimer();
+  if(timer.left === 0){ timerPause(); sfx.end(); navigator.vibrate?.([200,80,200]); go("result"); }
+}
+function paintTimer(){
+  const ring = document.querySelector(".ring"); if(!ring) return;
+  const c = 2*Math.PI*90, sec = Math.ceil(timer.left/1000);
+  ring.querySelector(".prog").style.strokeDashoffset = c*(1 - timer.left/timer.total);
+  ring.querySelector("output").textContent = sec>=60 ? `${Math.floor(sec/60)}:${String(sec%60).padStart(2,"0")}` : sec;
+  ring.classList.toggle("urgent", sec<=10);
+}
+/* Impedisce allo schermo di spegnersi durante il turno */
+let lock = null;
+async function wake(on){
+  try{
+    if(on) lock = await navigator.wakeLock?.request("screen");
+    else { await lock?.release(); lock = null; }
+  }catch{}
+}
+
+/* =========================================================
+   7. LAVAGNA (tratti salvati in coordinate 0..1)
+   ========================================================= */
+const INKS = ["#14211d","#0a84ff","#ff453a","#30b158","#ff9f0a"];
+let strokes = [], ink = INKS[0], erasing = false, cv = null, cx = null, ro = null;
+function initBoard(){
+  cv = document.getElementById("cv"); cx = cv.getContext("2d");
+  ro?.disconnect(); ro = new ResizeObserver(redraw); ro.observe(cv.parentElement);
+  let active = null, pid = null;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX-r.left)/r.width, (e.clientY-r.top)/r.height]; };
+  cv.addEventListener("pointerdown", e => {
+    if(pid !== null) return;            // un dito alla volta
+    e.preventDefault(); pid = e.pointerId; cv.setPointerCapture(pid);
+    active = {color:ink, erase:erasing, points:[pos(e)]}; strokes.push(active); drawStroke(active);
+  });
+  cv.addEventListener("pointermove", e => {
+    if(e.pointerId !== pid) return;
+    active.points.push(pos(e)); drawStroke(active, active.points.length-2);
+  });
+  const end = e => { if(e.pointerId === pid){ pid = null; active = null; } };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  redraw();
+}
+function redraw(){
+  if(!cv?.isConnected) return;
+  const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  cv.width = Math.round(r.width*d); cv.height = Math.round(r.height*d);
+  cx.setTransform(d,0,0,d,0,0);
+  strokes.forEach(s => drawStroke(s));
+}
+function drawStroke(s, from=0){
+  const w = cv.clientWidth, h = cv.clientHeight, pts = s.points.slice(Math.max(0,from));
+  cx.globalCompositeOperation = s.erase ? "destination-out" : "source-over";
+  cx.strokeStyle = cx.fillStyle = s.color; cx.lineWidth = s.erase ? 28 : 4.5;
+  cx.lineCap = cx.lineJoin = "round";
+  cx.beginPath();
+  if(pts.length === 1){ cx.arc(pts[0][0]*w, pts[0][1]*h, cx.lineWidth/2, 0, 7); cx.fill(); return; }
+  cx.moveTo(pts[0][0]*w, pts[0][1]*h);
+  pts.slice(1).forEach(p => cx.lineTo(p[0]*w, p[1]*h));
+  cx.stroke();
+}
+
+/* =========================================================
+   8. LOGICA DI GIOCO
+   ========================================================= */
+function newSetup(){
+  const prev = game?.teams;
+  setup = {
+    teams: prev ? prev.map(x => ({name:x.name, color:x.color})) : [0,1].map(i => ({name:"", color:i})),
+    goal: game ? (game.quick ? "quick" : game.target) : 30
+  };
+}
+function startGame(){
+  const quick = setup.goal === "quick";
+  game = {
+    teams: setup.teams.map((x,i) => ({name:x.name.trim() || `${t("team")} ${i+1}`, color:x.color, score:0})),
+    target: quick ? 12 : setup.goal, quick, turn:0, used:[], card:null, winner:null
+  };
+  persist(); go("choose");
+}
+/* Pesca una parola mai uscita in questa partita */
+function drawWord(){
+  const points = sel.points;
+  const free = c => WORDS[c][points].map((_,i) => i).filter(i => !game.used.includes(`${c}.${points}.${i}`));
+  let cats = sel.cat === "random" ? CATS.filter(c => free(c).length) : [sel.cat];
+  if(!cats.length) cats = CATS;
+  const cat = cats[Math.random()*cats.length|0];
+  let pool = free(cat), recycled = false;
+  if(!pool.length){
+    game.used = game.used.filter(k => !k.startsWith(`${cat}.${points}.`));
+    pool = free(cat); recycled = true;
+  }
+  const i = pool[Math.random()*pool.length|0];
+  game.used.push(`${cat}.${points}.${i}`);
+  game.card = {cat, points, i, recycled};
+  persist(); sfx.card(); go("card");
+}
+function beginTurn(){
+  timer.total = timer.left = turnSeconds()*1000; timer.lastSec = null;
+  strokes = []; ink = INKS[0]; erasing = false;
+  go("play"); timerStart();
+}
+function outcome(ok){
+  if(!game?.card) return;               // protegge dal doppio tocco
+  if(ok){ current().score += game.card.points; sfx.good(); } else sfx.bad();
+  game.card = null;
+  if(current().score >= game.target){ game.winner = game.turn; persist(); go("winner"); return; }
+  game.turn = (game.turn+1) % game.teams.length;
+  sel.points = 3; sel.cat = "random";
+  persist(); go("choose"); openSheet("ranking");
+}
+
+/* =========================================================
+   9. SCHERMATE
+   ========================================================= */
+const head = (title, back="home", right="") => `<header>
+  <button class="iconbtn glass tap" data-act="${back}" aria-label="${t("home")}">${icon("back")}</button>
+  <h2>${title}</h2>${right || '<span class="spacer"></span>'}</header>`;
+const rankBtn = () => `<button class="iconbtn glass tap" data-act="sheet" data-v="ranking" aria-label="${t("ranking")}">${icon("trophy")}</button>`;
+const seg = (act, items, value) => `<div class="seg glass">${items.map(([v,l]) =>
+  `<button class="tap" data-act="${act}" data-v="${v}" aria-pressed="${String(v)===String(value)}">${l}</button>`).join("")}</div>`;
+const ring = (small) => `<div class="ring ${small?"small":""}" role="timer">
+  <svg viewBox="0 0 200 200"><circle class="track" cx="100" cy="100" r="90"/><circle class="prog" cx="100" cy="100" r="90" stroke-dasharray="${2*Math.PI*90}"/></svg><output></output></div>`;
+
+const SCREENS = {
+  home: () => `<div class="center">
+      <div class="logo"><h1>SCENA</h1><p>${t("tagline")}</p></div>
+      ${game && game.winner===null ? `<button class="btn glass primary" data-act="resume">${t("resume")}</button>` : ""}
+      <button class="btn glass ${game && game.winner===null ? "" : "primary"}" data-act="new">${t("newGame")}</button>
+      <button class="btn glass" data-act="sheet" data-v="how">${t("how")}</button>
+      <button class="btn glass" data-act="sheet" data-v="settings">${t("settings")}</button>
+      <button class="btn glass" data-act="sheet" data-v="info">${t("info")}</button>
+    </div>`,
+
+  setup: () => `${head(t("teams"))}
+    ${setup.teams.map((tm,i) => `<div class="team glass">
+      <div class="row"><input data-team="${i}" value="${esc(tm.name)}" maxlength="18" placeholder="${t("team")} ${i+1}" aria-label="${t("teamName")}" autocomplete="off">
+      ${setup.teams.length>2 ? `<button class="iconbtn tap" data-act="delTeam" data-v="${i}" aria-label="${t("remove")}">${icon("x")}</button>` : ""}</div>
+      <div class="dots">${COLORS.map((c,k) => `<button class="dot tap" style="--c:${c}" data-act="color" data-v="${i}:${k}" aria-pressed="${tm.color===k}" aria-label="${t("color")} ${k+1}"></button>`).join("")}</div>
+    </div>`).join("")}
+    ${setup.teams.length<4 ? `<button class="btn glass" data-act="addTeam">${icon("plus")}${t("addTeam")}</button>` : ""}
+    <div><p class="label">${t("goal")}</p>${seg("goal", [["quick",t("quick")],[20,20],[30,30],[50,50]], setup.goal)}
+    ${setup.goal==="quick" ? `<p class="label" style="margin-top:10px">${t("quickNote")}</p>` : ""}</div>
+    <div class="grow"></div>
+    <button class="btn glass primary" data-act="startGame">${t("start")}</button>`,
+
+  choose: () => `${head(t("turnOf"), "home", rankBtn())}
+    <div class="card glass turn" style="--c:${COLORS[current().color]}">
+      <strong>${esc(current().name)}</strong><span class="score">${current().score}<small class="muted" style="font-size:14px"> / ${game.target}</small></span></div>
+    <div class="grow"></div>
+    <div><p class="label">${t("difficulty")}</p><div class="grid3">${[3,4,5].map(n =>
+      `<button class="pick glass tap" data-act="points" data-v="${n}" aria-pressed="${sel.points===n}"><b>${n}</b>${t("pointsShort")}</button>`).join("")}</div></div>
+    <div><p class="label">${t("mode")}</p><div class="grid3">${CATS.map(c =>
+      `<button class="pick glass tap" data-act="cat" data-v="${c}" aria-pressed="${sel.cat===c}">${icon(c)}${t(c)}</button>`).join("")}</div></div>
+    <button class="btn glass" data-act="cat" data-v="random" aria-pressed="${sel.cat==="random"}" style="${sel.cat==="random"?"border-color:var(--amber);background:var(--glass-strong)":""}">${icon("dice")}${t("random")}</button>
+    <div class="grow"></div>
+    <button class="btn glass primary" data-act="drawWord">${t("drawCard")}</button>`,
+
+  card: () => { const c = game.card; return `${head(esc(current().name), "home", rankBtn())}
+    ${c.recycled ? `<p class="label" style="text-align:center">${t("recycled")}</p>` : ""}
+    <div class="center">
+      <button class="flip peek" data-hold aria-label="${t("hold")}"><div class="inner">
+        <div class="face front glass">${icon(c.cat)}<div class="word">${t(c.cat)}</div><p class="muted">${c.points} ${t("pointsShort")} · ${t("secret")}</p><p>${t("hold")}</p></div>
+        <div class="face back"><p>${t(c.cat)} · ${c.points} ${t("pointsShort")}</p><div class="word" id="secret"></div><p style="opacity:.65;font-size:14px">${t(c.cat+"Hint")}</p></div>
+      </div></button>
+    </div>
+    <button class="btn glass primary" data-act="begin" id="begin" disabled>${t("ready")}</button>`; },
+
+  play: () => { const c = game.card, isDraw = c.cat==="draw";
+    const controls = `
+      <button class="btn glass" data-act="pause" id="pauseBtn">${icon(timer.running||timer.left===timer.total?"pause":"play")}${t(timer.running||timer.left===timer.total?"pause":"play")}</button>
+      <button class="btn glass peek" data-peek>${icon("eye")}<span id="peekText">${t("peek")}</span></button>`;
+    const verdict = `<div class="outcome">
+      <button class="btn glass good" data-act="ok">${t("guessed")} (+${c.points} ${t("pointsShort")})</button>
+      <button class="btn glass bad" data-act="ko">${t("notGuessed")}</button></div>`;
+    return `${head(`${esc(current().name)} · ${t(c.cat)}`, "quit", rankBtn())}
+    ${isDraw ? `<div class="playtop">${ring(true)}<div class="col">${controls}</div></div>
+      <div class="board glass"><div class="paper"><canvas id="cv"></canvas></div>
+        <div class="tools">${INKS.map((k,i) => `<button class="dot tap" style="--c:${k}" data-act="ink" data-v="${i}" aria-pressed="${!erasing&&ink===k}" aria-label="${t("color")} ${i+1}"></button>`).join("")}
+          <button class="iconbtn tap" data-act="eraser" aria-pressed="${erasing}" aria-label="${t("eraser")}">${icon("eraser")}</button>
+          <button class="iconbtn tap" data-act="undo" aria-label="${t("undo")}">${icon("undo")}</button>
+          <button class="iconbtn tap" data-act="clear" aria-label="${t("clear")}">${icon("trash")}</button>
+        </div></div>`
+    : `<div class="center">${ring(false)}<p class="muted" style="text-align:center">${t(c.cat+"Hint")}</p>${controls}</div>`}
+    ${verdict}`; },
+
+  result: () => { const c = game.card; return `${head(t("timeUp"), "home", rankBtn())}
+    <div class="center" style="text-align:center">
+      <div class="card glass"><p class="muted">${t("theWord")}</p><div class="word" style="margin:10px 0">${esc(wordText())}</div><p class="muted">${esc(current().name)} · ${t(c.cat)}</p></div>
+    </div>
+    <div class="outcome">
+      <button class="btn glass good" data-act="ok">${t("guessed")} (+${c.points} ${t("pointsShort")})</button>
+      <button class="btn glass bad" data-act="ko">${t("notGuessed")}</button></div>`; },
+
+  winner: () => { const w = game.teams[game.winner]; return `<div class="center" style="text-align:center">
+      <p class="muted">${t("wins")}</p>
+      <h1 style="font-size:46px;color:${COLORS[w.color]};overflow-wrap:anywhere">${esc(w.name)}</h1>
+      <div class="card glass" style="text-align:left">${ranking()}</div>
+    </div>
+    <button class="btn glass primary" data-act="again">${t("again")}</button>
+    <button class="btn glass" data-act="home">${t("home")}</button>`; }
+};
+
+function ranking(){
+  return `<div class="rank">${[...game.teams].sort((a,b) => b.score-a.score).map(x => `<div style="--c:${COLORS[x.color]}">
+    <div class="top"><span>${esc(x.name)}</span><span>${x.score} / ${game.target}</span></div>
+    <div class="track-bar"><i style="width:${Math.min(100, x.score/game.target*100)}%"></i></div></div>`).join("")}</div>`;
+}
+
+function render(animate){
+  const app = document.getElementById("app");
+  app.innerHTML = `<div class="screen ${animate?"enter":""}">${SCREENS[screen]()}</div>`;
+  if(screen === "play"){ paintTimer(); if(game.card.cat === "draw") initBoard(); }
+  if(screen === "card") bindHold(app.querySelector("[data-hold]"), open => {
+    const card = app.querySelector("[data-hold]");
+    card.classList.toggle("open", open);
+    const el = document.getElementById("secret");
+    if(open){ el.textContent = wordText(); document.getElementById("begin").disabled = false; sfx.card(); }
+    else setTimeout(() => { if(!card.classList.contains("open")) el.textContent = ""; }, 350);
+  });
+  if(screen === "play") bindHold(app.querySelector("[data-peek]"), open => {
+    document.getElementById("peekText").textContent = open ? wordText() : t("peek");
+  });
+}
+/* "Tieni premuto per vedere": funziona con dito, mouse e tastiera */
+function bindHold(el, fn){
+  el.addEventListener("pointerdown", e => { e.preventDefault(); unlockAudio(); el.setPointerCapture(e.pointerId); fn(true); });
+  ["pointerup","pointercancel","lostpointercapture","blur"].forEach(n => el.addEventListener(n, () => fn(false)));
+  el.addEventListener("keydown", e => { if((e.key===" "||e.key==="Enter") && !e.repeat){ e.preventDefault(); fn(true); } });
+  el.addEventListener("keyup", e => { if(e.key===" "||e.key==="Enter") fn(false); });
+}
+function go(s){
+  screen = s; closeSheet(); render(true);
+  document.getElementById("app").scrollTop = 0;
+}
+
+/* =========================================================
+   10. BOTTOM SHEET
+   ========================================================= */
+let sheet = null;
+const SHEETS = {
+  how: () => `<h3>${t("how")}</h3><div class="stack"><p class="muted">${t("howNeed")}</p><ol>${t("howList").map(x => `<li>${x}</li>`).join("")}</ol></div>`,
+  settings: () => `<h3>${t("settings")}</h3><div class="stack">
+    <div><p class="label">${t("timer")}</p>${seg("setTimer", [30,60,90,120].map(n => [n, n+" "+t("sec")]), prefs.timer)}</div>
+    <div><p class="label">${t("sound")}</p>${seg("setSound", [["on",t("on")],["off",t("off")]], prefs.sound?"on":"off")}</div>
+    <div><p class="label">${t("lang")}</p>${seg("setLang", [["it","Italiano"],["en","English"]], prefs.lang)}</div>
+    <div><p class="label">${t("theme")}</p>${seg("setTheme", [["dark",t("dark")],["light",t("light")]], prefs.theme)}</div></div>`,
+  info: () => `<h3>${t("info")}</h3><div class="stack"><p>${t("about")}</p><p class="muted">${t("iosTip")}</p></div>`,
+  ranking: () => `<h3>${t("ranking")}</h3>${ranking()}`,
+  quit: () => `<h3>${t("quit")}</h3><div class="stack"><p class="muted">${t("quitText")}</p>
+    <button class="btn glass primary" data-act="close">${t("stay")}</button><button class="btn glass" data-act="home">${t("quitYes")}</button></div>`,
+  overwrite: () => `<h3>${t("overwrite")}</h3><div class="stack"><p class="muted">${t("overwriteText")}</p>
+    <button class="btn glass primary" data-act="setupGo">${t("overwriteYes")}</button><button class="btn glass" data-act="close">${t("cancel")}</button></div>`
+};
+let resumeAfterSheet = false;
+function openSheet(name){
+  if(screen === "play" && timer.running){ timerPause(); resumeAfterSheet = true; syncPause(); }
+  sheet = name;
+  document.getElementById("sheetBody").innerHTML = SHEETS[name]();
+  document.getElementById("overlay").classList.add("open-sheet");
+}
+function closeSheet(){
+  sheet = null;
+  document.getElementById("overlay").classList.remove("open-sheet");
+  if(resumeAfterSheet){ resumeAfterSheet = false; if(screen === "play"){ timerStart(); syncPause(); } }
+}
+function syncPause(){
+  const b = document.getElementById("pauseBtn");
+  if(b) b.innerHTML = icon(timer.running?"pause":"play") + t(timer.running?"pause":"play");
+}
+/* Trascina la maniglia verso il basso per chiudere */
+{
+  const grab = document.querySelector(".grab"), el = document.querySelector(".sheet");
+  let y0 = null;
+  grab.addEventListener("pointerdown", e => { y0 = e.clientY; grab.setPointerCapture(e.pointerId); el.style.transition = "none"; });
+  grab.addEventListener("pointermove", e => { if(y0!==null) el.style.transform = `translateY(${Math.max(0,e.clientY-y0)}px)`; });
+  const up = e => { if(y0===null) return; const d = e.clientY-y0; y0 = null; el.style.transition = el.style.transform = ""; if(d>70 || Math.abs(d)<5) closeSheet(); };
+  grab.addEventListener("pointerup", up); grab.addEventListener("pointercancel", up);
+}
+
+/* =========================================================
+   11. EVENTI
+   ========================================================= */
+function applyPrefs(){
+  document.documentElement.dataset.theme = prefs.theme;
+  document.documentElement.lang = prefs.lang;
+  document.querySelector('meta[name="theme-color"]').content = prefs.theme==="dark" ? "#04231d" : "#dff3ec";
+  save("scena.prefs", prefs);
+}
+function setPref(key, value){ prefs[key] = value; applyPrefs(); render(false); openSheet("settings"); }
+
+const ACTIONS = {
+  home: () => { timerPause(); resumeAfterSheet = false; go("home"); },
+  new: () => game && game.winner===null ? openSheet("overwrite") : ACTIONS.setupGo(),
+  setupGo: () => { newSetup(); go("setup"); },
+  resume: () => go(game.card ? "card" : "choose"),
+  sheet: v => openSheet(v),
+  close: () => closeSheet(),
+  quit: () => openSheet("quit"),
+  addTeam: () => {
+    const free = COLORS.findIndex((_,k) => !setup.teams.some(x => x.color===k));
+    setup.teams.push({name:"", color:free}); render(false);
+  },
+  delTeam: v => { setup.teams.splice(+v,1); render(false); },
+  color: v => {                          // colori unici: se occupato, li scambia
+    const [i,k] = v.split(":").map(Number), other = setup.teams.find(x => x.color===k);
+    if(other) other.color = setup.teams[i].color;
+    setup.teams[i].color = k; render(false);
+  },
+  goal: v => { setup.goal = v==="quick" ? v : +v; render(false); },
+  startGame,
+  points: v => { sel.points = +v; render(false); },
+  cat: v => { sel.cat = v; render(false); },
+  drawWord, begin: beginTurn,
+  pause: () => { timer.running ? timerPause() : timerStart(); syncPause(); },
+  ink: v => { ink = INKS[+v]; erasing = false; syncTools(); },
+  eraser: () => { erasing = !erasing; syncTools(); },
+  undo: () => { strokes.pop(); redraw(); },
+  clear: () => { if(strokes.length){ strokes = []; redraw(); } },
+  ok: () => { timerPause(); resumeAfterSheet = false; outcome(true); },
+  ko: () => { timerPause(); resumeAfterSheet = false; outcome(false); },
+  again: () => { newSetup(); startGame(); },
+  setTimer: v => setPref("timer", +v),
+  setSound: v => { setPref("sound", v==="on"); if(prefs.sound) sfx.good(); },
+  setLang: v => setPref("lang", v),
+  setTheme: v => setPref("theme", v)
+};
+function syncTools(){
+  document.querySelectorAll('[data-act="ink"]').forEach(b => b.setAttribute("aria-pressed", !erasing && INKS[+b.dataset.v]===ink));
+  document.querySelector('[data-act="eraser"]')?.setAttribute("aria-pressed", erasing);
+}
+document.addEventListener("click", e => {
+  unlockAudio();
+  const el = e.target.closest("[data-act]");
+  if(el) ACTIONS[el.dataset.act](el.dataset.v);
+});
+document.addEventListener("input", e => {
+  if(e.target.dataset.team !== undefined) setup.teams[+e.target.dataset.team].name = e.target.value;
+});
+document.addEventListener("keydown", e => { if(e.key === "Escape" && sheet) closeSheet(); });
+/* Se l'app va in secondo piano il timer si ferma */
+document.addEventListener("visibilitychange", () => {
+  if(document.hidden){ timerPause(); resumeAfterSheet = false; syncPause(); }
+});
+document.addEventListener("contextmenu", e => { if(!e.target.matches("input")) e.preventDefault(); });
+
+applyPrefs();
+render(true);
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
+</script>
+</body>
+</html>
