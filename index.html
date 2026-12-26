@@ -169,7 +169,11 @@ header h2{font-size:17px;font-weight:650;text-align:center;flex:1}
 .cell{position:absolute;width:16%;aspect-ratio:1;translate:-50% -50%;border-radius:32%;display:grid;place-items:center;background:var(--glass-strong);border:1px solid var(--line)}
 .cell svg.i{width:46%;height:46%;opacity:.9}
 .cell small{position:absolute;top:3px;left:6px;font-size:9px;font-weight:700;color:var(--muted)}
-.cell.all{background:rgba(255,160,60,.42);border-color:var(--amber)}
+.cell.all{background:#e5383b;border-color:#ff9a9c;color:#fff}
+.cell.all small{color:#fff}
+.face.front.red{background:rgba(229,56,59,.82);color:#fff}
+.face.front.red .muted{color:rgba(255,255,255,.85)}
+.gain{margin-left:auto;font-size:14px;opacity:.75;white-space:nowrap}
 .cell.end{background:var(--amber);color:#2b1400}
 .pawn{position:absolute;width:6.5%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.45);z-index:1;transition:left .2s var(--spring),top .2s var(--spring),scale .3s var(--pop)}
 .pawn.now{scale:1.35;z-index:2}
@@ -229,8 +233,8 @@ const T = {
   it:{
     modeGame:"Modalità", points:"Punti", boardMode:"Tabellone", length:"Lunghezza percorso", short:"Corto", medium:"Medio", long:"Lungo",
     square:"Casella", all:"Tutti", allHint:"Uno gioca e tutte le squadre possono indovinare.", startSquare:"Partenza: scegli la prova",
-    guessedBy:"Chi ha indovinato?", nobody:"Nessuno", board:"Tabellone",
-    howBoard:"Tabellone: la casella decide la prova, i punti scelti sono le caselle di avanzamento. Sulle caselle «Tutti» indovinano tutte le squadre e avanza chi ci riesce. Vince chi arriva per primo alla fine.",
+    guessedBy:"Chi ha indovinato?", others:"altri +2", bumped:"torna indietro", nobody:"Nessuno", board:"Tabellone",
+    howBoard:"Tabellone: la casella decide la prova, i punti scelti sono le caselle di avanzamento. Caselle rosse «Tutti»: tutte le squadre possono indovinare. Se indovina la squadra di turno avanza del valore scelto più 2 e tutte le altre di 2; se indovina un’altra squadra avanza solo lei, del valore scelto. Chi arriva su una casella occupata la prende, e la squadra che era lì torna indietro di 1. Vince chi arriva per primo alla fine.",
     tagline:"Disegna. Spiega. Mima.", newGame:"Nuova partita", resume:"Continua partita", how:"Come si gioca",
     settings:"Impostazioni", info:"Info", teams:"Squadre", addTeam:"Aggiungi squadra", remove:"Rimuovi",
     teamName:"Nome squadra", team:"Squadra", goal:"Punteggio da raggiungere", quick:"Rapida",
@@ -255,8 +259,8 @@ const T = {
   en:{
     modeGame:"Mode", points:"Points", boardMode:"Board", length:"Track length", short:"Short", medium:"Medium", long:"Long",
     square:"Square", all:"Everyone", allHint:"One plays and every team may guess.", startSquare:"Start: pick a challenge",
-    guessedBy:"Who guessed?", nobody:"Nobody", board:"Board",
-    howBoard:"Board: the square sets the challenge, the points you pick are the steps forward. On “Everyone” squares all teams guess and whoever gets it advances. First to the end wins.",
+    guessedBy:"Who guessed?", others:"others +2", bumped:"moves back", nobody:"Nobody", board:"Board",
+    howBoard:"Board: the square sets the challenge, the points you pick are the steps forward. Red “Everyone” squares: all teams may guess. If the playing team gets it, it advances the chosen value plus 2 and every other team advances 2; if another team gets it, only that team advances the chosen value. Landing on an occupied square takes it, and the team there goes back 1. First to the end wins.",
     tagline:"Draw. Describe. Act.", newGame:"New game", resume:"Resume game", how:"How to play",
     settings:"Settings", info:"About", teams:"Teams", addTeam:"Add team", remove:"Remove",
     teamName:"Team name", team:"Team", goal:"Target score", quick:"Quick",
@@ -497,15 +501,41 @@ function beginTurn(){
   strokes = []; ink = INKS[0]; erasing = false;
   go("play"); timerStart();
 }
-function outcome(who){                 // who: indice squadra che segna, o null
+/* Quanto avanza ogni squadra quando indovina la squadra "who" */
+function gains(who){
+  const c = game.card, red = c.all && who === game.turn;
+  return game.teams.map((_,i) => i===who ? c.points + (red?2:0) : red ? 2 : 0);
+}
+/* Una casella, una squadra (partenza e arrivo esclusi).
+   Precedenza: chi ha indovinato, poi chi si è mosso, poi chi era fermo:
+   chi era già lì torna indietro di una casella (e così a catena). */
+function resolveMoves(add, who){
+  const next = game.teams.map((x,i) => Math.min(game.target, x.score + add[i]));
+  if(!game.board) return next;
+  const rank = i => i===who ? 0 : add[i] ? 1 : 2, taken = new Set();
+  [...next.keys()].sort((a,b) => rank(a)-rank(b)).forEach(i => {
+    while(next[i]>0 && next[i]<game.target && taken.has(next[i])) next[i]--;
+    taken.add(next[i]);
+  });
+  return next;
+}
+function outcome(who){                 // who: indice squadra che indovina, o null
   if(!game?.card) return;               // protegge dal doppio tocco
+  move = null; game.note = "";
   if(who !== null){
-    const team = game.teams[who];
-    move = game.board ? {team:who, from:team.score} : null;
-    team.score = Math.min(game.target, team.score + game.card.points); sfx.good();
-  } else { sfx.bad(); move = null; }
+    const add = gains(who), next = resolveMoves(add, who);
+    if(game.board){
+      move = game.teams.map((x,i) => ({team:i, from:x.score})).filter(m => next[m.team] !== m.from);
+      const back = game.teams.filter((x,i) => next[i] < Math.min(game.target, x.score + add[i]));
+      game.note = back.map(x => `${x.name} ${t("bumped")}`).join(" · ");
+    }
+    game.teams.forEach((x,i) => x.score = next[i]);
+    sfx.good();
+  } else sfx.bad();
   game.card = null;
-  if(who !== null && game.teams[who].score >= game.target){ game.winner = who; persist(); go("winner"); return; }
+  /* Vince chi ha indovinato se è arrivato in fondo, altrimenti chi ci è arrivato con i +2 */
+  const win = who === null ? -1 : game.teams[who].score >= game.target ? who : game.teams.findIndex(x => x.score >= game.target);
+  if(win >= 0){ game.winner = win; persist(); go("winner"); return; }
   game.turn = (game.turn+1) % game.teams.length;
   sel.points = 3; sel.cat = "random";
   persist(); go("choose"); if(!game.board) openSheet("ranking");
@@ -542,27 +572,31 @@ function boardMap(shown){
 function centerOn(wrap, n){
   if(wrap) wrap.scrollTo({top: wrap.firstElementChild.clientHeight*xy(n)[1]/100 - wrap.clientHeight/2, behavior:"smooth"});
 }
-/* La pedina avanza una casella alla volta */
-let move = null, hop = null;           // ultimo spostamento da animare
+/* Le pedine si muovono una casella alla volta, avanti o indietro */
+let move = null, hop = null;           // ultimi spostamenti da animare
 function animateMove(){
   clearInterval(hop);
-  const m = move; move = null;
+  const moves = move; move = null;
   const wrap = document.querySelector("#app .mapwrap");
-  if(!m) return centerOn(wrap, current().score);
-  let n = m.from;
-  centerOn(wrap, n);
+  if(!moves?.length) return centerOn(wrap, current().score);
+  const at = moves.map(m => ({...m, n:m.from}));
+  centerOn(wrap, at[0].n);
   hop = setInterval(() => {
-    const el = wrap.querySelector(`[data-pawn="${m.team}"]`);
-    if(n >= game.teams[m.team].score || !el?.isConnected){ clearInterval(hop); centerOn(wrap, current().score); return; }
-    const [x,y] = pawnXY(m.team, ++n);
-    el.style.left = x+"%"; el.style.top = y+"%"; centerOn(wrap, n); tone(440+n*6, .06, 0, "triangle", .12);
+    const todo = at.filter(m => m.n !== game.teams[m.team].score);
+    if(!todo.length || !wrap.isConnected){ clearInterval(hop); centerOn(wrap, current().score); return; }
+    todo.forEach(m => {
+      m.n += Math.sign(game.teams[m.team].score - m.n);
+      const [x,y] = pawnXY(m.team, m.n), el = wrap.querySelector(`[data-pawn="${m.team}"]`);
+      el.style.left = x+"%"; el.style.top = y+"%";
+    });
+    centerOn(wrap, todo[0].n); tone(440+todo[0].n*6, .06, 0, "triangle", .12);
   }, 260);
 }
 /* Pulsanti di esito: nelle caselle "Tutti" si sceglie chi ha indovinato */
 function verdict(){
   const c = game.card;
-  if(c.all) return `<div class="outcome"><p class="label" style="margin:0 4px">${t("guessedBy")} (+${c.points})</p>
-    ${game.teams.map((x,i) => `<button class="btn glass" style="border-left:8px solid ${COLORS[x.color]}" data-act="okTeam" data-v="${i}">${esc(x.name)}</button>`).join("")}
+  if(c.all) return `<div class="outcome"><p class="label" style="margin:0 4px">${t("guessedBy")}</p>
+    ${game.teams.map((x,i) => `<button class="btn glass" style="border-left:8px solid ${COLORS[x.color]};justify-content:flex-start" data-act="okTeam" data-v="${i}">${esc(x.name)}<span class="gain">${i===game.turn ? `+${c.points+2} · ${t("others")}` : `+${c.points}`}</span></button>`).join("")}
     <button class="btn glass bad" data-act="ko">${t("nobody")}</button></div>`;
   return `<div class="outcome"><button class="btn glass good" data-act="ok">${t("guessed")} (+${c.points} ${t("pointsShort")})</button>
     <button class="btn glass bad" data-act="ko">${t("notGuessed")}</button></div>`;
@@ -572,7 +606,8 @@ function chooseBoard(){
   return `${head(t("turnOf"), "home", rankBtn())}
     <div class="card glass turn boardturn" style="--c:${COLORS[current().color]}">
       <div><strong>${esc(current().name)}</strong><span class="muted">${k==="start" ? t("startSquare") : `${t("square")} ${n} · ${t(k)}`}</span></div></div>
-    ${boardMap(move ? {[move.team]:move.from} : null)}
+    ${game.note ? `<p class="label" style="margin:0 4px">${esc(game.note)}</p>` : ""}
+    ${boardMap(move && Object.fromEntries(move.map(m => [m.team, m.from])))}
     ${k==="start" ? `<div class="grid3 compact">${CATS.map(c => `<button class="pick glass tap" data-act="cat" data-v="${c}" aria-pressed="${sel.cat===c}">${icon(c)}${t(c)}</button>`).join("")}</div>` : ""}
     <div class="grid3 compact">${[3,4,5].map(p => `<button class="pick glass tap" data-act="points" data-v="${p}" aria-pressed="${sel.points===p}"><b>${p}</b>${t("pointsShort")}</button>`).join("")}</div>
     <button class="btn glass primary" data-act="drawWord">${t("drawCard")}</button>`;
@@ -631,7 +666,7 @@ const SCREENS = {
     ${c.recycled ? `<p class="label" style="text-align:center">${t("recycled")}</p>` : ""}
     <div class="center">
       <button class="flip peek" data-hold aria-label="${t("hold")}"><div class="inner">
-        <div class="face front glass">${icon(c.cat)}<div class="word">${t(c.cat)}</div>${c.all ? `<p><b>${t("all")}:</b> ${t("allHint")}</p>` : ""}<p class="muted">${c.points} ${t("pointsShort")} · ${t("secret")}</p><p>${t("hold")}</p></div>
+        <div class="face front glass ${c.all?"red":""}">${icon(c.cat)}<div class="word">${t(c.cat)}</div>${c.all ? `<p><b>${t("all")}:</b> ${t("allHint")}</p>` : ""}<p class="muted">${c.points} ${t("pointsShort")} · ${t("secret")}</p><p>${t("hold")}</p></div>
         <div class="face back"><p>${t(c.cat)} · ${c.points} ${t("pointsShort")}</p><div class="word" id="secret"></div><p style="opacity:.65;font-size:14px">${t(c.cat+"Hint")}</p></div>
       </div></button>
     </div>
