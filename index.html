@@ -107,6 +107,10 @@ header h2{font-size:17px;font-weight:650;text-align:center;flex:1}
 .team .row{display:flex;align-items:center;gap:10px}
 .team input{flex:1;min-width:0;background:transparent;border:0;font-size:18px;font-weight:650;-webkit-user-select:text;user-select:text;border-bottom:1px solid var(--line);padding:6px 0}
 .dots{display:flex;gap:14px}
+.teamlist{display:flex;flex-direction:column;gap:12px}
+.who{display:block;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+textarea{width:100%;border-radius:22px;padding:14px 16px;font:inherit;font-size:17px;color:inherit;resize:vertical;-webkit-user-select:text;user-select:text}
+textarea:focus-visible{outline:2px solid var(--amber)}
 .dot{width:30px;height:30px;border-radius:50%;background:var(--c);box-shadow:inset 0 1px 1px rgba(255,255,255,.4)}
 .dot[aria-pressed="true"]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--c)}
 .seg{display:flex;gap:4px;padding:4px;border-radius:999px}
@@ -250,7 +254,9 @@ const T = {
     dark:"Scuro", light:"Chiaro", sec:"s", quit:"Uscire dal turno?", quitText:"La partita resta salvata con la stessa carta.",
     quitYes:"Torna alla home", stay:"Continua a giocare", overwrite:"Iniziare una nuova partita?",
     overwriteText:"La partita in corso verrà cancellata.", overwriteYes:"Sì, nuova partita", cancel:"Annulla",
-    recycled:"Parole finite in questa categoria: si ricomincia il mazzo.",
+    recycled:"Le hai viste tutte: tornano le più vecchie.",
+    byHand:"A mano", byDraw:"Sorteggio", players:"Giocatori (uno per riga o separati da virgola)", howMany:"Numero di squadre",
+    make:"Genera le squadre", remake:"Rimescola", found:"giocatori", need:"ne servono almeno",
     howList:["Dividetevi in 2–4 squadre.","A turno, un giocatore sceglie difficoltà (3, 4 o 5 punti) e prova, oppure pesca a caso.","Legge la parola di nascosto tenendo premuta la carta.","Disegna, spiega o mima: la sua squadra deve indovinare prima che scada il tempo.","Se indovina, la squadra prende i punti. Vince chi raggiunge per primo l'obiettivo."],
     howNeed:"Serve solo questo dispositivo e almeno 4 persone.",
     about:"Scena è un party game a squadre, gratuito, senza pubblicità e senza raccolta dati. Funziona anche offline. Le partite restano salvate solo su questo dispositivo.",
@@ -276,7 +282,9 @@ const T = {
     dark:"Dark", light:"Light", sec:"s", quit:"Leave this turn?", quitText:"The game stays saved with the same card.",
     quitYes:"Back to home", stay:"Keep playing", overwrite:"Start a new game?",
     overwriteText:"The current game will be deleted.", overwriteYes:"Yes, new game", cancel:"Cancel",
-    recycled:"No new words left here: the deck restarts.",
+    recycled:"You have seen them all: the oldest ones are back.",
+    byHand:"By hand", byDraw:"Random draw", players:"Players (one per line or comma separated)", howMany:"Number of teams",
+    make:"Make teams", remake:"Shuffle again", found:"players", need:"at least",
     howList:["Split into 2–4 teams.","On each turn one player picks difficulty (3, 4 or 5 points) and challenge, or draws at random.","They read the word in secret by holding the card.","They draw, describe or mime it: their team must guess before time runs out.","A correct guess scores the points. First team to the target wins."],
     howNeed:"All you need is this device and at least 4 people.",
     about:"Scena is a free team party game with no ads and no data collection. It works offline. Games are saved only on this device.",
@@ -289,19 +297,19 @@ const T = {
    ========================================================= */
 const WORDS = {
   draw:{
-    3:["Gatto|Cat","Casa|House","Sole|Sun","Albero|Tree","Bicicletta|Bicycle","Ombrello|Umbrella","Pizza|Pizza","Pesce|Fish","Chiave|Key","Luna|Moon","Fiore|Flower","Occhiali|Glasses","Gelato|Ice cream","Barca|Boat","Scarpa|Shoe","Farfalla|Butterfly","Candela|Candle","Scala|Ladder"],
-    4:["Faro|Lighthouse","Vulcano|Volcano","Paracadute|Parachute","Astronauta|Astronaut","Mulino a vento|Windmill","Semaforo|Traffic light","Ragnatela|Spider web","Castello di sabbia|Sandcastle","Pinguino|Penguin","Mongolfiera|Hot air balloon","Clessidra|Hourglass","Spaventapasseri|Scarecrow","Cactus|Cactus","Altalena|Swing","Sottomarino|Submarine","Igloo|Igloo","Fontana|Fountain","Trattore|Tractor"],
-    5:["Eclissi|Eclipse","Labirinto|Maze","Traslocare|Moving house","Fuso orario|Time zone","Nostalgia|Nostalgia","Ingorgo|Traffic jam","Eco|Echo","Gravità|Gravity","Colloquio di lavoro|Job interview","Riciclaggio dei rifiuti|Recycling","Insonnia|Insomnia","Miraggio|Mirage","Inflazione|Inflation","Appuntamento al buio|Blind date","Passaparola|Word of mouth","Effetto domino|Domino effect","Blackout|Blackout","Dogana|Customs"]
+    3:["Gatto|Cat","Casa|House","Sole|Sun","Albero|Tree","Bicicletta|Bicycle","Ombrello|Umbrella","Pizza|Pizza","Pesce|Fish","Chiave|Key","Luna|Moon","Fiore|Flower","Occhiali|Glasses","Gelato|Ice cream","Barca|Boat","Scarpa|Shoe","Farfalla|Butterfly","Candela|Candle","Scala|Ladder","Cane|Dog","Stella|Star","Nuvola|Cloud","Pallone|Ball","Cuore|Heart","Mela|Apple","Banana|Banana","Tavolo|Table","Sedia|Chair","Letto|Bed","Aereo|Plane","Automobile|Car","Lumaca|Snail","Ragno|Spider","Serpente|Snake","Fungo|Mushroom","Carota|Carrot","Torta|Cake","Corona|Crown","Martello|Hammer","Forbici|Scissors","Lampadina|Light bulb","Busta|Envelope","Orologio|Clock","Cappello|Hat","Guanto|Glove","Anello|Ring","Palloncino|Balloon","Aquilone|Kite","Montagna|Mountain","Arcobaleno|Rainbow","Tartaruga|Turtle"],
+    4:["Faro|Lighthouse","Vulcano|Volcano","Paracadute|Parachute","Astronauta|Astronaut","Mulino a vento|Windmill","Semaforo|Traffic light","Ragnatela|Spider web","Castello di sabbia|Sandcastle","Pinguino|Penguin","Mongolfiera|Hot air balloon","Clessidra|Hourglass","Spaventapasseri|Scarecrow","Cactus|Cactus","Altalena|Swing","Sottomarino|Submarine","Igloo|Igloo","Fontana|Fountain","Trattore|Tractor","Elicottero|Helicopter","Canguro|Kangaroo","Polpo|Octopus","Scoiattolo|Squirrel","Pipistrello|Bat","Dinosauro|Dinosaur","Sirena|Mermaid","Pirata|Pirate","Fantasma|Ghost","Strega|Witch","Cavaliere|Knight","Ambulanza|Ambulance","Funivia|Cable car","Ponte levatoio|Drawbridge","Isola deserta|Desert island","Cascata|Waterfall","Microscopio|Microscope","Telescopio|Telescope","Fisarmonica|Accordion","Arpa|Harp","Tostapane|Toaster","Lavatrice|Washing machine","Aspirapolvere|Vacuum cleaner","Amaca|Hammock","Bowling|Bowling","Biliardo|Billiards","Luna park|Funfair","Presepe|Nativity scene","Pupazzo di neve|Snowman","Zaino|Backpack","Caffettiera|Coffee pot","Ruota panoramica|Ferris wheel"],
+    5:["Eclissi|Eclipse","Labirinto|Maze","Traslocare|Moving house","Fuso orario|Time zone","Nostalgia|Nostalgia","Ingorgo|Traffic jam","Eco|Echo","Gravità|Gravity","Colloquio di lavoro|Job interview","Riciclaggio dei rifiuti|Recycling","Insonnia|Insomnia","Miraggio|Mirage","Inflazione|Inflation","Appuntamento al buio|Blind date","Passaparola|Word of mouth","Effetto domino|Domino effect","Blackout|Blackout","Dogana|Customs","Inquinamento|Pollution","Silenzio|Silence","Fame|Hunger","Ritardo|Delay","Trasloco d'ufficio|Office move","Sciopero|Strike","Elezioni|Election","Matrimonio|Wedding","Pensione|Retirement","Vacanze|Holidays","Invidia|Envy","Libertà|Freedom","Fortuna|Luck","Sogno ricorrente|Recurring dream","Riscaldamento globale|Global warming","Catena di montaggio|Assembly line","Fila alla posta|Queue at the post office","Pausa caffè|Coffee break","Ora di punta|Rush hour","Risparmio|Saving","Caccia al tesoro|Treasure hunt","Telepatia|Telepathy","Amnesia|Amnesia","Rimpianto|Regret","Effetto serra|Greenhouse effect","Segreto|Secret","Compromesso|Compromise","Alibi|Alibi","Proverbio|Proverb","Onda anomala|Rogue wave","Banca del tempo|Time bank","Scaramanzia|Superstition"]
   },
   explain:{
-    3:["Frigorifero|Fridge","Dentista|Dentist","Spiaggia|Beach","Biblioteca|Library","Cuscino|Pillow","Ascensore|Lift","Compleanno|Birthday","Valigia|Suitcase","Giraffa|Giraffe","Forno|Oven","Treno|Train","Specchio|Mirror","Pompiere|Firefighter","Cioccolato|Chocolate","Neve|Snow","Calendario|Calendar","Supermercato|Supermarket","Chitarra|Guitar"],
-    4:["Termostato|Thermostat","Condominio|Apartment block","Bussola|Compass","Sindaco|Mayor","Vaccino|Vaccine","Archeologo|Archaeologist","Abbonamento|Subscription","Ghiacciaio|Glacier","Testimone di nozze|Best man","Scadenza|Deadline","Aperitivo|Aperitif","Antifurto|Burglar alarm","Pendolare|Commuter","Caparra|Deposit","Acquedotto|Aqueduct","Letargo|Hibernation","Doppiatore|Voice actor","Garanzia|Warranty"],
-    5:["Ironia|Irony","Algoritmo|Algorithm","Serendipità|Serendipity","Burocrazia|Bureaucracy","Metafora|Metaphor","Procrastinare|Procrastinate","Sostenibilità|Sustainability","Paradosso|Paradox","Coscienza|Conscience","Déjà vu|Déjà vu","Diplomazia|Diplomacy","Effetto placebo|Placebo effect","Meritocrazia|Meritocracy","Usucapione|Adverse possession","Empatia|Empathy","Anacronismo|Anachronism","Plagio|Plagiarism","Ossimoro|Oxymoron"]
+    3:["Frigorifero|Fridge","Dentista|Dentist","Spiaggia|Beach","Biblioteca|Library","Cuscino|Pillow","Ascensore|Lift","Compleanno|Birthday","Valigia|Suitcase","Giraffa|Giraffe","Forno|Oven","Treno|Train","Specchio|Mirror","Pompiere|Firefighter","Cioccolato|Chocolate","Neve|Snow","Calendario|Calendar","Supermercato|Supermarket","Chitarra|Guitar","Panettiere|Baker","Ombrellone|Beach umbrella","Lavandino|Sink","Zucchero|Sugar","Formaggio|Cheese","Ospedale|Hospital","Scuola|School","Aeroporto|Airport","Stadio|Stadium","Museo|Museum","Farmacia|Pharmacy","Telecomando|Remote control","Coperta|Blanket","Spazzolino|Toothbrush","Sapone|Soap","Portafoglio|Wallet","Passaporto|Passport","Semola|Semolina","Elefante|Elephant","Delfino|Dolphin","Gelateria|Ice cream shop","Postino|Postman","Meccanico|Mechanic","Nonna|Grandmother","Vacanza|Holiday","Pigiama|Pyjamas","Termometro|Thermometer","Autobus|Bus","Pioggia|Rain","Mercato|Market","Cucchiaio|Spoon","Divano|Sofa"],
+    4:["Termostato|Thermostat","Condominio|Apartment block","Bussola|Compass","Sindaco|Mayor","Vaccino|Vaccine","Archeologo|Archaeologist","Abbonamento|Subscription","Ghiacciaio|Glacier","Testimone di nozze|Best man","Scadenza|Deadline","Aperitivo|Aperitif","Antifurto|Burglar alarm","Pendolare|Commuter","Caparra|Deposit","Acquedotto|Aqueduct","Letargo|Hibernation","Doppiatore|Voice actor","Garanzia|Warranty","Notaio|Notary","Commercialista|Accountant","Scontrino|Receipt","Bolletta|Utility bill","Parcheggio a pagamento|Paid parking","Autovelox|Speed camera","Casello|Toll booth","Carburante|Fuel","Officina|Workshop","Magazzino|Warehouse","Fattura|Invoice","Sconto|Discount","Saldi|Sales","Prenotazione|Booking","Assicurazione|Insurance","Mutuo|Mortgage","Ferie|Annual leave","Turno di notte|Night shift","Congelatore|Freezer","Lievito|Yeast","Vendemmia|Grape harvest","Sagra|Village fair","Lotteria|Lottery","Oroscopo|Horoscope","Quarantena|Quarantine","Ecografia|Ultrasound","Satellite|Satellite","Password|Password","Aggiornamento|Update","Podcast|Podcast","Autografo|Autograph","Controfigura|Stunt double"],
+    5:["Ironia|Irony","Algoritmo|Algorithm","Serendipità|Serendipity","Burocrazia|Bureaucracy","Metafora|Metaphor","Procrastinare|Procrastinate","Sostenibilità|Sustainability","Paradosso|Paradox","Coscienza|Conscience","Déjà vu|Déjà vu","Diplomazia|Diplomacy","Effetto placebo|Placebo effect","Meritocrazia|Meritocracy","Usucapione|Adverse possession","Empatia|Empathy","Anacronismo|Anachronism","Plagio|Plagiarism","Ossimoro|Oxymoron","Ipocrisia|Hypocrisy","Altruismo|Altruism","Pregiudizio|Prejudice","Eufemismo|Euphemism","Sarcasmo|Sarcasm","Utopia|Utopia","Resilienza|Resilience","Monopolio|Monopoly","Spread|Spread","Federalismo|Federalism","Amnistia|Amnesty","Prescrizione|Statute of limitations","Plusvalenza|Capital gain","Obsolescenza programmata|Planned obsolescence","Intelligenza artificiale|Artificial intelligence","Carbonio neutrale|Carbon neutral","Bioritmo|Biorhythm","Catarsi|Catharsis","Ubiquità|Ubiquity","Pleonasmo|Pleonasm","Nepotismo|Nepotism","Filantropia|Philanthropy","Ipotenusa|Hypotenuse","Fotosintesi|Photosynthesis","Entropia|Entropy","Carisma|Charisma","Pigrizia|Laziness","Coincidenza|Coincidence","Autoironia|Self-irony","Etica|Ethics","Dilemma|Dilemma","Abnegazione|Self-sacrifice"]
   },
   mime:{
-    3:["Nuotare|Swimming","Cucinare|Cooking","Dormire|Sleeping","Pescare|Fishing","Guidare|Driving","Ballare|Dancing","Scimmia|Monkey","Telefonare|Making a call","Lavarsi i denti|Brushing teeth","Calciare un rigore|Taking a penalty","Starnutire|Sneezing","Pittore|Painter","Sciare|Skiing","Piangere|Crying","Suonare il violino|Playing violin","Coniglio|Rabbit","Fotografo|Photographer","Stirare|Ironing"],
-    4:["Montare una tenda|Pitching a tent","Cambiare una gomma|Changing a tyre","Direttore d'orchestra|Conductor","Sonnambulo|Sleepwalker","Mungere una mucca|Milking a cow","Surfista|Surfer","Arbitro|Referee","Equilibrista|Tightrope walker","Parrucchiere|Hairdresser","Cane al guinzaglio|Dog on a leash","Tagliare il prato|Mowing the lawn","Robot|Robot","Mal di mare|Seasickness","Scalare una montagna|Climbing a mountain","Cercare parcheggio|Looking for parking","Fare un selfie di gruppo|Group selfie","Impastare il pane|Kneading bread","Statua|Statue"],
-    5:["Perdere il treno|Missing the train","Montare un mobile|Assembling furniture","Assenza di gravità|Zero gravity","Primo appuntamento|First date","Sabbie mobili|Quicksand","Ipnotizzare|Hypnotising","Wi-Fi che non prende|No Wi-Fi signal","Mosca fastidiosa di notte|Annoying fly at night","Bloccato in ascensore|Stuck in a lift","Vincere alla lotteria|Winning the lottery","Gelosia|Jealousy","Evoluzione dell'uomo|Human evolution","Camminare sui carboni|Walking on coals","Regalo sgradito|Unwanted gift","Riunione noiosa|Boring meeting","Disinnescare un allarme|Silencing an alarm","Macchina del tempo|Time machine","Pinocchio|Pinocchio"]
+    3:["Nuotare|Swimming","Cucinare|Cooking","Dormire|Sleeping","Pescare|Fishing","Guidare|Driving","Ballare|Dancing","Scimmia|Monkey","Telefonare|Making a call","Lavarsi i denti|Brushing teeth","Calciare un rigore|Taking a penalty","Starnutire|Sneezing","Pittore|Painter","Sciare|Skiing","Piangere|Crying","Suonare il violino|Playing violin","Coniglio|Rabbit","Fotografo|Photographer","Stirare|Ironing","Correre|Running","Saltare la corda|Skipping rope","Mangiare spaghetti|Eating spaghetti","Bere un caffè|Drinking coffee","Leggere il giornale|Reading the paper","Scrivere al computer|Typing","Spazzare|Sweeping","Lavare i vetri|Washing windows","Pettinarsi|Combing hair","Farsi la barba|Shaving","Truccarsi|Putting on make-up","Tagliare la cipolla|Chopping onions","Andare in bicicletta|Riding a bike","Remare|Rowing","Boxe|Boxing","Tennis|Tennis","Pallavolo|Volleyball","Golf|Golf","Tiro con l'arco|Archery","Gatto che si lecca|Cat washing itself","Elefante che beve|Elephant drinking","Gallina|Hen","Pinguino che cammina|Penguin walking","Suonare la batteria|Playing drums","Dipingere un muro|Painting a wall","Avvitare una lampadina|Changing a bulb","Aprire un ombrello|Opening an umbrella","Gonfiare un palloncino|Blowing up a balloon","Sbadigliare|Yawning","Ridere|Laughing","Applaudire|Clapping","Mettersi le scarpe|Putting shoes on"],
+    4:["Montare una tenda|Pitching a tent","Cambiare una gomma|Changing a tyre","Direttore d'orchestra|Conductor","Sonnambulo|Sleepwalker","Mungere una mucca|Milking a cow","Surfista|Surfer","Arbitro|Referee","Equilibrista|Tightrope walker","Parrucchiere|Hairdresser","Cane al guinzaglio|Dog on a leash","Tagliare il prato|Mowing the lawn","Robot|Robot","Mal di mare|Seasickness","Scalare una montagna|Climbing a mountain","Cercare parcheggio|Looking for parking","Fare un selfie di gruppo|Group selfie","Impastare il pane|Kneading bread","Statua|Statue","Pizzaiolo acrobatico|Pizza spinning","Barista|Bartender","Cameriere con troppi piatti|Overloaded waiter","Vigile urbano|Traffic warden","Meccanico sotto un'auto|Mechanic under a car","Muratore|Bricklayer","Dentista al lavoro|Dentist at work","Astronauta sulla Luna|Moonwalking astronaut","Sollevatore di pesi|Weightlifter","Lanciatore di coltelli|Knife thrower","Domatore di leoni|Lion tamer","Mimo nella scatola|Trapped in a box","Fantino|Jockey","Pompiere in azione|Firefighter in action","Ladro in punta di piedi|Sneaking thief","Turista smarrito|Lost tourist","Giocare a bowling|Bowling","Fare yoga|Doing yoga","Portare un divano sulle scale|Carrying a sofa upstairs","Fare la valigia|Packing a suitcase","Cambiare un pannolino|Changing a nappy","Spingere l'auto in panne|Pushing a broken car","Camminare sul ghiaccio|Walking on ice","Controllare i biglietti|Checking tickets","Raccogliere le olive|Picking olives","Pescare un pesce enorme|Catching a huge fish","Aprire un barattolo duro|Opening a stuck jar","Scacciare un'ape|Shooing a bee","Guidare il carrello elevatore|Driving a forklift","Fare benzina|Filling up the car","Marionetta|Puppet","Zombie|Zombie"],
+    5:["Perdere il treno|Missing the train","Montare un mobile|Assembling furniture","Assenza di gravità|Zero gravity","Primo appuntamento|First date","Sabbie mobili|Quicksand","Ipnotizzare|Hypnotising","Wi-Fi che non prende|No Wi-Fi signal","Mosca fastidiosa di notte|Annoying fly at night","Bloccato in ascensore|Stuck in a lift","Vincere alla lotteria|Winning the lottery","Gelosia|Jealousy","Evoluzione dell'uomo|Human evolution","Camminare sui carboni|Walking on coals","Regalo sgradito|Unwanted gift","Riunione noiosa|Boring meeting","Disinnescare un allarme|Silencing an alarm","Macchina del tempo|Time machine","Pinocchio|Pinocchio","Sveglia che non senti|Sleeping through the alarm","Dieta che non funziona|Failing diet","Telefono scarico|Flat battery","Colpo di fulmine|Love at first sight","Ansia da esame|Exam nerves","Lunedì mattina|Monday morning","Saldi di gennaio|January sales","Multa sul parabrezza|Parking ticket","Cena con i suoceri|Dinner with the in-laws","Trovare un errore in bolletta|Spotting a billing error","Telefonata infinita|Endless phone call","Fila saltata|Queue jumping","Sonno al cinema|Dozing at the cinema","Regalo riciclato|Regifting","Autostop|Hitchhiking","Scherzo telefonico|Prank call","Lettura del pensiero|Mind reading","Invisibilità|Invisibility","Viaggio nel tempo|Time travel","Terremoto|Earthquake","Eruzione|Eruption","Metamorfosi|Metamorphosis","Effetto rallentatore|Slow motion","Discorso di nozze|Wedding speech","Riunione di condominio|Residents' meeting","Navigatore che sbaglia|Sat-nav gone wrong","Cellulare caduto nell'acqua|Phone dropped in water","Aspettare il corriere|Waiting for the courier","Password dimenticata|Forgotten password","Indecisione al ristorante|Can't decide what to order","Svegliarsi in ritardo|Oversleeping","Camaleonte che cambia colore|Chameleon changing colour"]
   }
 };
 
@@ -458,41 +466,62 @@ function drawStroke(s, from=0){
 /* =========================================================
    8. LOGICA DI GIOCO
    ========================================================= */
+const playerList = () => setup.names.split(/[\n,;]+/).map(x => x.trim().slice(0,20)).filter(Boolean);
+const playerCount = () => { const n = playerList().length, min = setup.count*2; return `${n} ${t("found")}${n<min ? ` · ${t("need")} ${min}` : ""}`; };
+/* Mescola (Fisher-Yates) e distribuisce a rotazione: squadre pari, al massimo 1 di differenza */
+function makeTeams(){
+  const p = playerList();
+  if(p.length < setup.count*2) return;
+  for(let i=p.length-1;i>0;i--){ const j = Math.random()*(i+1)|0; [p[i],p[j]] = [p[j],p[i]]; }
+  setup.teams = Array.from({length:setup.count}, (_,i) => ({
+    name: setup.teams[i]?.name || "", color: setup.teams[i]?.color ?? [0,1,2,3,4].find(k => !setup.teams.slice(0,i).some(x => x.color===k)),
+    members: p.filter((_,k) => k%setup.count === i)
+  }));
+  const used = new Set();               // colori sempre diversi
+  setup.teams.forEach(x => { if(used.has(x.color)) x.color = [0,1,2,3,4].find(k => !used.has(k)); used.add(x.color); });
+  setup.drawn = true; save("scena.players", setup.names); sfx.good(); render(false);
+}
+const members = x => x.members?.length ? `<span class="muted who">${esc(x.members.join(", "))}</span>` : "";
+
 function newSetup(){
   const prev = game?.teams;
   setup = {
-    teams: prev ? prev.map(x => ({name:x.name, color:x.color})) : [0,1].map(i => ({name:"", color:i})),
+    teams: prev ? prev.map(x => ({name:x.name, color:x.color, members:x.members})) : [0,1].map(i => ({name:"", color:i})),
     goal: game && !game.board ? (game.quick ? "quick" : game.target) : 30,
     mode: game && !game.board ? "points" : "board",
-    length: game?.board ? game.target : 40
+    length: game?.board ? game.target : 40,
+    by: prev?.[0]?.members ? "draw" : "hand", drawn: !!prev?.[0]?.members,
+    names: load("scena.players", ""), count: prev?.length || 2
   };
 }
 function startGame(){
   const board = setup.mode === "board", quick = !board && setup.goal === "quick";
   game = {
-    teams: setup.teams.map((x,i) => ({name:x.name.trim() || `${t("team")} ${i+1}`, color:x.color, score:0})),
+    teams: setup.teams.map((x,i) => ({name:x.name.trim() || `${t("team")} ${i+1}`, color:x.color, score:0, members: setup.by==="draw" ? x.members : undefined})),
     target: board ? setup.length : quick ? 12 : setup.goal, board, quick, turn:0, used:[], card:null, winner:null
   };
   move = null; sel.points = 3; sel.cat = "random";
   persist(); go("choose");
 }
-/* Pesca una parola mai uscita in questa partita */
+/* Pesca una parola mai uscita, ricordando anche le partite precedenti */
 function drawWord(){
   const points = sel.points;
   const square = game.board ? squareType(current().score) : "start";
   const all = square === "all";
   const want = square === "start" ? sel.cat : all ? "random" : square;
-  const free = c => WORDS[c][points].map((_,i) => i).filter(i => !game.used.includes(`${c}.${points}.${i}`));
+  let seen = load("scena.seen", []);    // in ordine di uscita: la più vecchia per prima
+  const known = new Set(seen);
+  const free = c => WORDS[c][points].map((_,i) => i).filter(i => !known.has(`${c}.${points}.${i}`));
   let cats = want === "random" ? CATS.filter(c => free(c).length) : [want];
   if(!cats.length) cats = CATS;
   const cat = cats[Math.random()*cats.length|0];
   let pool = free(cat), recycled = false;
-  if(!pool.length){
-    game.used = game.used.filter(k => !k.startsWith(`${cat}.${points}.`));
-    pool = free(cat); recycled = true;
+  if(!pool.length){                     // viste tutte: tornano le più vecchie
+    const mine = seen.filter(k => k.startsWith(`${cat}.${points}.`));
+    pool = mine.slice(0, Math.ceil(mine.length/3)).map(k => +k.split(".")[2]); recycled = true;
   }
-  const i = pool[Math.random()*pool.length|0];
-  game.used.push(`${cat}.${points}.${i}`);
+  const i = pool[Math.random()*pool.length|0], key = `${cat}.${points}.${i}`;
+  seen = seen.filter(k => k !== key); seen.push(key); save("scena.seen", seen);
   game.card = {cat, points, i, recycled, all};
   persist(); sfx.card(); go("card");
 }
@@ -605,7 +634,7 @@ function chooseBoard(){
   const n = current().score, k = squareType(n);
   return `${head(t("turnOf"), "home", rankBtn())}
     <div class="card glass turn boardturn" style="--c:${COLORS[current().color]}">
-      <div><strong>${esc(current().name)}</strong><span class="muted">${k==="start" ? t("startSquare") : `${t("square")} ${n} · ${t(k)}`}</span></div></div>
+      <div><strong>${esc(current().name)}</strong><span class="muted">${k==="start" ? t("startSquare") : `${t("square")} ${n} · ${t(k)}`}</span>${members(current())}</div></div>
     ${game.note ? `<p class="label" style="margin:0 4px">${esc(game.note)}</p>` : ""}
     ${boardMap(move && Object.fromEntries(move.map(m => [m.team, m.from])))}
     ${k==="start" ? `<div class="grid3 compact">${CATS.map(c => `<button class="pick glass tap" data-act="cat" data-v="${c}" aria-pressed="${sel.cat===c}">${icon(c)}${t(c)}</button>`).join("")}</div>` : ""}
@@ -635,24 +664,31 @@ const SCREENS = {
       <button class="btn glass" data-act="sheet" data-v="info">${t("info")}</button>
     </div>`,
 
-  setup: () => `${head(t("teams"))}
-    ${setup.teams.map((tm,i) => `<div class="team glass">
+  setup: () => { const hand = setup.by==="hand", ready = hand || setup.drawn; return `${head(t("teams"))}
+    ${seg("by", [["hand",t("byHand")],["draw",t("byDraw")]], setup.by)}
+    ${hand ? "" : `<div><p class="label">${t("players")}</p>
+      <textarea class="glass" data-names rows="5" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Marco, Giulia, Luca, Sara">${esc(setup.names)}</textarea>
+      <p class="label" id="count" style="margin-top:8px">${playerCount()}</p></div>
+      <div><p class="label">${t("howMany")}</p>${seg("count", [[2,2],[3,3],[4,4]], setup.count)}</div>
+      <button class="btn glass" data-act="make" id="make" ${playerList().length<setup.count*2?"disabled":""}>${icon("dice")}${t(setup.drawn?"remake":"make")}</button>`}
+    ${ready ? `<div class="teamlist">${setup.teams.map((tm,i) => `<div class="team glass">
       <div class="row"><input data-team="${i}" value="${esc(tm.name)}" maxlength="18" placeholder="${t("team")} ${i+1}" aria-label="${t("teamName")}" autocomplete="off">
-      ${setup.teams.length>2 ? `<button class="iconbtn tap" data-act="delTeam" data-v="${i}" aria-label="${t("remove")}">${icon("x")}</button>` : ""}</div>
+      ${hand && setup.teams.length>2 ? `<button class="iconbtn tap" data-act="delTeam" data-v="${i}" aria-label="${t("remove")}">${icon("x")}</button>` : ""}</div>
+      ${hand ? "" : members(tm)}
       <div class="dots">${COLORS.map((c,k) => `<button class="dot tap" style="--c:${c}" data-act="color" data-v="${i}:${k}" aria-pressed="${tm.color===k}" aria-label="${t("color")} ${k+1}"></button>`).join("")}</div>
-    </div>`).join("")}
-    ${setup.teams.length<4 ? `<button class="btn glass" data-act="addTeam">${icon("plus")}${t("addTeam")}</button>` : ""}
+    </div>`).join("")}</div>` : ""}
+    ${hand && setup.teams.length<4 ? `<button class="btn glass" data-act="addTeam">${icon("plus")}${t("addTeam")}</button>` : ""}
     <div><p class="label">${t("modeGame")}</p>${seg("gameMode", [["board",t("boardMode")],["points",t("points")]], setup.mode)}</div>
     ${setup.mode==="board"
       ? `<div><p class="label">${t("length")}</p>${seg("length", [[30,t("short")],[40,t("medium")],[50,t("long")]], setup.length)}</div>`
       : `<div><p class="label">${t("goal")}</p>${seg("goal", [["quick",t("quick")],[20,20],[30,30],[50,50]], setup.goal)}
     ${setup.goal==="quick" ? `<p class="label" style="margin-top:10px">${t("quickNote")}</p>` : ""}</div>`}
     <div class="grow"></div>
-    <button class="btn glass primary" data-act="startGame">${t("start")}</button>`,
+    <button class="btn glass primary" data-act="startGame" id="go" ${ready?"":"disabled"}>${t("start")}</button>`; },
 
   choose: () => game.board ? chooseBoard() : `${head(t("turnOf"), "home", rankBtn())}
     <div class="card glass turn" style="--c:${COLORS[current().color]}">
-      <strong>${esc(current().name)}</strong><span class="score">${current().score}<small class="muted" style="font-size:14px"> / ${game.target}</small></span></div>
+      <div><strong>${esc(current().name)}</strong>${members(current())}</div><span class="score">${current().score}<small class="muted" style="font-size:14px"> / ${game.target}</small></span></div>
     <div class="grow"></div>
     <div><p class="label">${t("difficulty")}</p><div class="grid3">${[3,4,5].map(n =>
       `<button class="pick glass tap" data-act="points" data-v="${n}" aria-pressed="${sel.points===n}"><b>${n}</b>${t("pointsShort")}</button>`).join("")}</div></div>
@@ -695,7 +731,7 @@ const SCREENS = {
 
   winner: () => { const w = game.teams[game.winner]; return `<div class="center" style="text-align:center">
       <p class="muted">${t("wins")}</p>
-      <h1 style="font-size:46px;color:${COLORS[w.color]};overflow-wrap:anywhere">${esc(w.name)}</h1>
+      <h1 style="font-size:46px;color:${COLORS[w.color]};overflow-wrap:anywhere">${esc(w.name)}</h1>${members(w)}
       <div class="card glass" style="text-align:left">${ranking()}</div>
     </div>
     <button class="btn glass primary" data-act="again">${t("again")}</button>
@@ -810,6 +846,13 @@ const ACTIONS = {
     if(other) other.color = setup.teams[i].color;
     setup.teams[i].color = k; render(false);
   },
+  by: v => {
+    setup.by = v;
+    if(v==="draw"){ setup.drawn = false; setup.count = setup.teams.length; }
+    render(false);
+  },
+  count: v => { setup.count = +v; setup.drawn = false; render(false); },
+  make: makeTeams,
   gameMode: v => { setup.mode = v; render(false); },
   length: v => { setup.length = +v; render(false); },
   goal: v => { setup.goal = v==="quick" ? v : +v; render(false); },
@@ -841,6 +884,14 @@ document.addEventListener("click", e => {
   if(el) ACTIONS[el.dataset.act](el.dataset.v);
 });
 document.addEventListener("input", e => {
+  if(e.target.dataset.names !== undefined){   // nomi cambiati: serve un nuovo sorteggio
+    setup.names = e.target.value; setup.drawn = false; save("scena.players", setup.names);
+    document.getElementById("count").textContent = playerCount();
+    document.getElementById("make").disabled = playerList().length < setup.count*2;
+    document.getElementById("go").disabled = true;
+    document.querySelector(".teamlist")?.remove();
+    return;
+  }
   if(e.target.dataset.team !== undefined) setup.teams[+e.target.dataset.team].name = e.target.value;
 });
 document.addEventListener("keydown", e => { if(e.key === "Escape" && sheet) closeSheet(); });
@@ -848,7 +899,7 @@ document.addEventListener("keydown", e => { if(e.key === "Escape" && sheet) clos
 document.addEventListener("visibilitychange", () => {
   if(document.hidden){ timerPause(); resumeAfterSheet = false; syncPause(); }
 });
-document.addEventListener("contextmenu", e => { if(!e.target.matches("input")) e.preventDefault(); });
+document.addEventListener("contextmenu", e => { if(!e.target.matches("input,textarea")) e.preventDefault(); });
 
 applyPrefs();
 render(true);
