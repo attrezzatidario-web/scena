@@ -135,6 +135,7 @@ textarea:focus-visible{outline:2px solid var(--amber)}
 .face.back{transform:rotateY(180deg);background:rgba(255,255,255,.94);color:#06251e}
 .flip .front,.flip .back{transition:visibility 0s .18s}
 .flip.open .front,.flip:not(.open) .back{visibility:hidden}
+.ro{font-size:clamp(20px,6vw,30px);font-weight:600;line-height:1.15;opacity:.7;overflow-wrap:anywhere}
 .face svg.i{width:54px;height:54px;stroke-width:1.6}
 .word{font-size:clamp(28px,9vw,40px);font-weight:800;letter-spacing:-.02em;line-height:1.1;overflow-wrap:anywhere}
 
@@ -403,6 +404,7 @@ body.urgent .vignette{animation:heart 1s ease-out infinite}
    ========================================================= */
 const T = {
   it:{
+    romanian:"Traduzione in rumeno", shown:"Visibile", hidden:"Nascosta",
     modeGame:"Modalità", points:"Punti", boardMode:"Tabellone", length:"Lunghezza percorso", short:"Corto", medium:"Medio", long:"Lungo",
     square:"Casella", all:"Tutti", allHint:"Uno gioca e tutte le squadre possono indovinare.", startSquare:"Partenza: scegli la prova",
     guessedBy:"Chi ha indovinato?", others:"altri +2", bumped:"torna indietro", nobody:"Nessuno", board:"Tabellone",
@@ -431,6 +433,7 @@ const T = {
     iosTip:"Su iPhone o iPad: apri in Safari, tocca Condividi e poi «Aggiungi alla schermata Home»."
   },
   en:{
+    romanian:"Romanian translation", shown:"Shown", hidden:"Hidden",
     modeGame:"Mode", points:"Points", boardMode:"Board", length:"Track length", short:"Short", medium:"Medium", long:"Long",
     square:"Square", all:"Everyone", allHint:"One plays and every team may guess.", startSquare:"Start: pick a challenge",
     guessedBy:"Who guessed?", others:"others +2", bumped:"moves back", nobody:"Nobody", board:"Board",
@@ -481,6 +484,19 @@ const WORDS = {
   }
 };
 
+/* Traduzioni in rumeno, nello stesso ordine di WORDS (chiave: prova + punti) */
+const RO = {
+  "draw3":"Pisică;Casă;Soare;Copac;Bicicletă;Umbrelă;Pizza;Pește;Cheie;Lună;Floare;Ochelari;Înghețată;Barcă;Pantof;Fluture;Lumânare;Scară;Câine;Stea;Nor;Minge;Inimă;Măr;Banană;Masă;Scaun;Pat;Avion;Mașină;Melc;Păianjen;Șarpe;Ciupercă;Morcov;Tort;Coroană;Ciocan;Foarfecă;Bec;Plic;Ceas;Pălărie;Mănușă;Inel;Balon;Zmeu;Munte;Curcubeu;Broască țestoasă",
+  "draw4":"Far;Vulcan;Parașută;Astronaut;Moară de vânt;Semafor;Pânză de păianjen;Castel de nisip;Pinguin;Balon cu aer cald;Clepsidră;Sperietoare de ciori;Cactus;Leagăn;Submarin;Iglu;Fântână;Tractor;Elicopter;Cangur;Caracatiță;Veveriță;Liliac;Dinozaur;Sirenă;Pirat;Fantomă;Vrăjitoare;Cavaler;Ambulanță;Telecabină;Pod mobil;Insulă pustie;Cascadă;Microscop;Telescop;Acordeon;Harpă;Prăjitor de pâine;Mașină de spălat;Aspirator;Hamac;Bowling;Biliard;Parc de distracții;Scena Nașterii Domnului;Om de zăpadă;Rucsac;Cafetieră;Roată panoramică",
+  "draw5":"Eclipsă;Labirint;Mutare din casă;Fus orar;Nostalgie;Ambuteiaj;Ecou;Gravitație;Interviu de angajare;Reciclarea deșeurilor;Insomnie;Miraj;Inflație;Întâlnire pe nevăzute;Din gură în gură;Efect de domino;Pană de curent;Vamă;Poluare;Liniște;Foame;Întârziere;Mutarea biroului;Grevă;Alegeri;Nuntă;Pensie;Vacanță;Invidie;Libertate;Noroc;Vis recurent;Încălzire globală;Linie de asamblare;Coadă la poștă;Pauză de cafea;Oră de vârf;Economisire;Vânătoare de comori;Telepatie;Amnezie;Regret;Efect de seră;Secret;Compromis;Alibi;Proverb;Val uriaș;Banca timpului;Superstiție",
+  "explain3":"Frigider;Dentist;Plajă;Bibliotecă;Pernă;Lift;Zi de naștere;Valiză;Girafă;Cuptor;Tren;Oglindă;Pompier;Ciocolată;Zăpadă;Calendar;Supermarket;Chitară;Brutar;Umbrelă de plajă;Chiuvetă;Zahăr;Brânză;Spital;Școală;Aeroport;Stadion;Muzeu;Farmacie;Telecomandă;Pătură;Periuță de dinți;Săpun;Portofel;Pașaport;Griș;Elefant;Delfin;Gelaterie;Poștaș;Mecanic;Bunică;Concediu;Pijama;Termometru;Autobuz;Ploaie;Piață;Lingură;Canapea",
+  "explain4":"Termostat;Bloc de apartamente;Busolă;Primar;Vaccin;Arheolog;Abonament;Ghețar;Martor la nuntă;Termen limită;Aperitiv;Alarmă antifurt;Navetist;Arvună;Apeduct;Hibernare;Actor de dublaj;Garanție;Notar;Contabil;Bon fiscal;Factură la utilități;Parcare cu plată;Radar de viteză;Punct de taxare;Combustibil;Atelier auto;Depozit;Factură;Reducere;Solduri;Rezervare;Asigurare;Credit ipotecar;Concediu de odihnă;Tură de noapte;Congelator;Drojdie;Culesul viei;Bâlci;Loterie;Horoscop;Carantină;Ecografie;Satelit;Parolă;Actualizare;Podcast;Autograf;Cascador",
+  "explain5":"Ironie;Algoritm;Serendipitate;Birocrație;Metaforă;A amâna;Sustenabilitate;Paradox;Conștiință;Déjà vu;Diplomație;Efect placebo;Meritocrație;Uzucapiune;Empatie;Anacronism;Plagiat;Oximoron;Ipocrizie;Altruism;Prejudecată;Eufemism;Sarcasm;Utopie;Reziliență;Monopol;Spread;Federalism;Amnistie;Prescripție;Plusvaloare;Uzură programată;Inteligență artificială;Neutralitate de carbon;Bioritm;Catharsis;Ubicuitate;Pleonasm;Nepotism;Filantropie;Ipotenuză;Fotosinteză;Entropie;Carismă;Lene;Coincidență;Autoironie;Etică;Dilemă;Abnegație",
+  "mime3":"A înota;A găti;A dormi;A pescui;A conduce;A dansa;Maimuță;A vorbi la telefon;A se spăla pe dinți;A bate un penalty;A strănuta;Pictor;A schia;A plânge;A cânta la vioară;Iepure;Fotograf;A călca rufe;A alerga;A sări coarda;A mânca spaghete;A bea o cafea;A citi ziarul;A scrie la calculator;A mătura;A spăla geamurile;A se pieptăna;A se bărbieri;A se machia;A tăia ceapa;A merge cu bicicleta;A vâsli;Box;Tenis;Volei;Golf;Tir cu arcul;Pisică ce se spală;Elefant care bea;Găină;Pinguin care merge;A cânta la tobe;A zugrăvi un perete;A înșuruba un bec;A deschide o umbrelă;A umfla un balon;A căsca;A râde;A aplauda;A se încălța",
+  "mime4":"A monta un cort;A schimba o roată;Dirijor;Somnambul;A mulge o vacă;Surfer;Arbitru;Echilibrist;Frizer;Câine în lesă;A tunde iarba;Robot;Rău de mare;A escalada un munte;A căuta loc de parcare;Selfie de grup;A frământa pâinea;Statuie;Pizzar acrobat;Barman;Chelner cu prea multe farfurii;Agent de circulație;Mecanic sub mașină;Zidar;Dentist la lucru;Astronaut pe Lună;Halterofil;Aruncător de cuțite;Dresor de lei;Mim închis în cutie;Jocheu;Pompier în acțiune;Hoț în vârful picioarelor;Turist rătăcit;A juca bowling;A face yoga;A căra o canapea pe scări;A face bagajul;A schimba un scutec;A împinge mașina în pană;A merge pe gheață;A controla biletele;A culege măsline;A prinde un pește uriaș;A deschide un borcan înțepenit;A alunga o albină;A conduce un stivuitor;A alimenta cu benzină;Marionetă;Zombi",
+  "mime5":"A pierde trenul;A asambla o mobilă;Imponderabilitate;Prima întâlnire;Nisipuri mișcătoare;A hipnotiza;Wi-Fi fără semnal;Muscă enervantă noaptea;Blocat în lift;A câștiga la loterie;Gelozie;Evoluția omului;A merge pe cărbuni;Cadou nedorit;Ședință plictisitoare;A dezactiva o alarmă;Mașina timpului;Pinocchio;Alarmă pe care nu o auzi;Dietă care nu merge;Telefon descărcat;Dragoste la prima vedere;Emoții de examen;Luni dimineața;Solduri de ianuarie;Amendă pe parbriz;Cina cu socrii;A găsi o greșeală în factură;Convorbire fără sfârșit;A sări peste rând;A ațipi la cinema;Cadou dat mai departe;Autostop;Farsă telefonică;Citirea gândurilor;Invizibilitate;Călătorie în timp;Cutremur;Erupție;Metamorfoză;Efect de încetinire;Discurs de nuntă;Ședința de bloc;GPS care greșește drumul;Telefon scăpat în apă;A aștepta curierul;Parolă uitată;Indecizie la restaurant;A te trezi târziu;Cameleon care își schimbă culoarea"
+};
+
 /* =========================================================
    3. ICONE (tratto in stile Lucide)
    ========================================================= */
@@ -510,7 +526,7 @@ const load = (k,d) => { try{ const v = JSON.parse(localStorage.getItem(k)); retu
 const save = (k,v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} };
 
 const prefs = Object.assign(
-  {timer:60, sound:true, lang:(navigator.language||"it").startsWith("en")?"en":"it",
+  {timer:60, sound:true, ro:true, lang:(navigator.language||"it").startsWith("en")?"en":"it",
    theme:matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"},
   load("scena.prefs",{})
 );
@@ -524,6 +540,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 const current = () => game.teams[game.turn];
 const persist = () => save("scena.game", game);
 const wordText = () => { const c = game.card; return WORDS[c.cat][c.points][c.i].split("|")[prefs.lang==="it"?0:1]; };
+const roText = () => { const c = game.card; return prefs.ro ? RO[c.cat+c.points].split(";")[c.i] : ""; };
 const turnSeconds = () => game.quick ? 45 : prefs.timer;
 
 /* =========================================================
@@ -956,7 +973,7 @@ const SCREENS = {
     <div class="center">
       <button class="flip peek" data-hold aria-label="${t("hold")}"><div class="inner">
         <div class="face front glass ${c.all?"red":""}">${scene(c.cat)}<div class="word">${t(c.cat)}</div>${c.all ? `<p><b>${t("all")}:</b> ${t("allHint")}</p>` : ""}<p class="muted">${c.points} ${t("pointsShort")} · ${t("secret")}</p><p>${t("hold")}</p></div>
-        <div class="face back"><p>${t(c.cat)} · ${c.points} ${t("pointsShort")}</p><div class="word" id="secret"></div><p style="opacity:.65;font-size:14px">${t(c.cat+"Hint")}</p></div>
+        <div class="face back"><p>${t(c.cat)} · ${c.points} ${t("pointsShort")}</p><div class="word" id="secret"></div><div class="ro" id="secretRo" lang="ro"></div><p style="opacity:.65;font-size:14px">${t(c.cat+"Hint")}</p></div>
       </div></button>
     </div>
     <button class="btn glass primary" data-act="begin" id="begin" disabled>${t("ready")}</button>`; },
@@ -978,7 +995,7 @@ const SCREENS = {
 
   result: () => { const c = game.card; return `${head(t("timeUp"), "home", rankBtn())}
     <div class="center" style="text-align:center">
-      <div class="card glass"><p class="muted">${t("theWord")}</p><div class="word" style="margin:10px 0">${esc(wordText())}</div><p class="muted">${esc(current().name)} · ${t(c.cat)}</p></div>
+      <div class="card glass"><p class="muted">${t("theWord")}</p><div class="word" style="margin:10px 0">${esc(wordText())}</div>${prefs.ro ? `<div class="ro" lang="ro" style="margin-bottom:10px">${esc(roText())}</div>` : ""}<p class="muted">${esc(current().name)} · ${t(c.cat)}</p></div>
     </div>
     ${verdict()}`; },
 
@@ -1008,11 +1025,12 @@ function render(animate){
     const card = app.querySelector("[data-hold]");
     card.classList.toggle("open", open);
     const el = document.getElementById("secret");
-    if(open){ el.textContent = wordText(); document.getElementById("begin").disabled = false; sfx.card(); }
-    else setTimeout(() => { if(!card.classList.contains("open")) el.textContent = ""; }, 350);
+    const ro = document.getElementById("secretRo");
+    if(open){ el.textContent = wordText(); ro.textContent = roText(); document.getElementById("begin").disabled = false; sfx.card(); }
+    else setTimeout(() => { if(!card.classList.contains("open")) el.textContent = ro.textContent = ""; }, 350);
   });
   if(screen === "play") bindHold(app.querySelector("[data-peek]"), open => {
-    document.getElementById("peekText").textContent = open ? wordText() : t("peek");
+    document.getElementById("peekText").textContent = open ? [wordText(), roText()].filter(Boolean).join(" · ") : t("peek");
   });
 }
 /* "Tieni premuto per vedere": funziona con dito, mouse e tastiera */
@@ -1047,6 +1065,7 @@ const SHEETS = {
   how: () => `<h3>${t("how")}</h3><div class="stack"><p class="muted">${t("howNeed")}</p><ol>${t("howList").map(x => `<li>${x}</li>`).join("")}</ol><p>${t("howBoard")}</p></div>`,
   settings: () => `<h3>${t("settings")}</h3><div class="stack">
     <div><p class="label">${t("timer")}</p>${seg("setTimer", [30,60,90,120].map(n => [n, n+" "+t("sec")]), prefs.timer)}</div>
+    <div><p class="label">${t("romanian")}</p>${seg("setRo", [["on",t("shown")],["off",t("hidden")]], prefs.ro?"on":"off")}</div>
     <div><p class="label">${t("sound")}</p>${seg("setSound", [["on",t("on")],["off",t("off")]], prefs.sound?"on":"off")}</div>
     <div><p class="label">${t("lang")}</p>${seg("setLang", [["it","Italiano"],["en","English"]], prefs.lang)}</div>
     <div><p class="label">${t("theme")}</p>${seg("setTheme", [["dark",t("dark")],["light",t("light")]], prefs.theme)}</div></div>`,
@@ -1139,6 +1158,7 @@ const ACTIONS = {
   okTeam: v => { timerPause(); resumeAfterSheet = false; outcome(+v); },
   again: () => { newSetup(); startGame(); },
   setTimer: v => setPref("timer", +v),
+  setRo: v => setPref("ro", v==="on"),
   setSound: v => { setPref("sound", v==="on"); if(prefs.sound) sfx.good(); },
   setLang: v => setPref("lang", v),
   setTheme: v => setPref("theme", v)
